@@ -85,6 +85,7 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
     private SignalArrayBufferUtils signalArrayUtilsHor;
     private int lastSignal;
     private DoubleRingBufferUtils bufferUtils;
+    private DoubleRingBufferUtils displacementBufferUtils;  //小车位置缓存，与bufferUtils一一对应
 
     //最近一次计算结果，供“保存结果”按钮写入txt
     private boolean hasResult;
@@ -156,6 +157,8 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
         binding.tvHor.setOnClickListener(this::onViewClicked);
         binding.tvVer.setOnClickListener(this::onViewClicked);
         binding.btnDetect.setOnClickListener(this::onViewClicked);
+        binding.btnDetect1.setOnClickListener(this::onViewClicked);
+        binding.btnDetect2.setOnClickListener(this::onViewClicked);
         binding.btnFinish.setOnClickListener(this::onViewClicked);
         binding.tvSteelDiameter.setOnClickListener(this::onViewClicked);
         binding.btnTempLading.setOnClickListener(this::onViewClicked);
@@ -166,6 +169,7 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
         signalArrayUtilsHor = new SignalArrayBufferUtils();
         signalArrayUtilsHor.setSize(64);
         bufferUtils = new DoubleRingBufferUtils(1024 * 8);
+        displacementBufferUtils = new DoubleRingBufferUtils(1024 * 8);
         spMac = SPUtils.getInstance().getString(StaticConstant.SP_CORROSION_BLE_MAC);
         //binding.layoutGridTop.tvGrid2.setVisibility(View.GONE);
         //binding.layoutGridTop.tvGrid3.setVisibility(View.GONE);
@@ -461,7 +465,7 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
 //                        }
 //                    }
 //                }
-                treatSignal(tempSignal);
+                treatSignal(displacement, tempSignal);
             });
         }
 
@@ -469,12 +473,13 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
     /**
      * 缓存蓝牙信号。
      * <p>
-     * 收到数据即重置 2 秒无数据计时，并按 300ms 采样间隔写入环形缓冲区，
-     * 避免高频推送写入过多重复数据。
+     * 收到数据即重置 2 秒无数据计时，并按采样间隔将小车位置与信号值
+     * 成对写入各自的环形缓冲区，避免高频推送写入过多重复数据。
      * <p>
+     * @param displacement 小车位置，作为信号值的横坐标
      * @param signal 校准并滑动平均后的信号值
      */
-    private void treatSignal(int signal) {
+    private void treatSignal(int displacement, int signal) {
         // 收到数据，重置无数据计时
         timerTimeVer = 0;
         long tempTime = System.currentTimeMillis();
@@ -483,6 +488,7 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
         }
         signalTimeVer = tempTime;
         bufferUtils.add(signal);
+        displacementBufferUtils.add(displacement);
     }
     /**
      * 竖向
@@ -492,6 +498,7 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
         {
             if (timerTimeVer >= 2) {
                 bufferUtils.clear();
+                displacementBufferUtils.clear();
                 signalTimeVer = System.currentTimeMillis();
             }
             timerTimeVer = 0;
@@ -612,6 +619,7 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
         //清空数据
         double[] data = bufferUtils.getValues();
         bufferUtils.clear();
+        displacementBufferUtils.clear();
         showCurveLine(data);
         //查找4个明显波峰和对应的3个波谷
         Map<String, List<Integer>> result = ValleyDetectionUtils.findPeaksAndValleys(data);
@@ -1085,9 +1093,10 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
     };
 
     /**
-     * 读取指定目录下的 txt 文件，将文件内以英文逗号分割的有效数据解析为 double 数组。
+     * 读取指定目录下的 txt 文件，解析出信号值 double 数组。
      * <p>
-     * 文件内容允许跨行，解析前会去除换行与空白，空串及非法数字自动跳过。
+     * 支持两种格式：新格式每行一对“小车位置,信号值”，仅取第二列信号值；
+     * 旧格式为英文逗号分割的纯信号数据，允许跨行，空串及非法数字自动跳过。
      * <p>
      * @param dirPath  目录路径，如 Environment.getExternalStorageDirectory() + "/GTJ"
      * @param fileName 文件名，如 "data.txt"
@@ -1104,20 +1113,42 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
         if (TextUtils.isEmpty(content)) {
             return new double[0];
         }
-        //去除换行符，统一按英文逗号分割
-        content = content.replace("\r", ",").replace("\n", ",").replace("，", ",");
-        String[] items = content.split(",");
+        //新格式：每行一对“小车位置,信号值”，仅取第二列信号值
+        String[] lines = content.split("\\r?\\n");
         List<Double> values = new ArrayList<>();
-        for (String item : items) {
-            String str = item.trim();
-            if (TextUtils.isEmpty(str)) {
-                continue;
+        boolean paired = lines.length > 1;
+        if (paired) {
+            for (String line : lines) {
+                String[] cols = line.trim().split("[,，]");
+                if (cols.length != 2) {
+                    paired = false;
+                    break;
+                }
+                try {
+                    Double.parseDouble(cols[0].trim());
+                    values.add(Double.parseDouble(cols[1].trim()));
+                } catch (NumberFormatException e) {
+                    //跳过非法数据
+                    Logger.e("非法数据：" + line);
+                }
             }
-            try {
-                values.add(Double.parseDouble(str));
-            } catch (NumberFormatException e) {
-                //跳过非法数据
-                Logger.e("非法数据：" + str);
+        }
+        if (!paired) {
+            //旧格式：去除换行符，统一按英文逗号分割
+            values.clear();
+            content = content.replace("\r", ",").replace("\n", ",").replace("，", ",");
+            String[] items = content.split(",");
+            for (String item : items) {
+                String str = item.trim();
+                if (TextUtils.isEmpty(str)) {
+                    continue;
+                }
+                try {
+                    values.add(Double.parseDouble(str));
+                } catch (NumberFormatException e) {
+                    //跳过非法数据
+                    Logger.e("非法数据：" + str);
+                }
             }
         }
         //写入 double[] 数组
@@ -1174,6 +1205,102 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
         }
         return success;
     }
+
+    /**
+     * 将小车位置与信号值成对写入指定目录下的 txt 文件。
+     * <p>
+     * 每行格式为“小车位置,信号值”，位置作为信号的横坐标，
+     * 写入前自动创建不存在的目录，覆盖写入原文件内容。
+     * <p>
+     * @param dirPath       目录路径，如 Environment.getExternalStorageDirectory() + "/GTJ"
+     * @param fileName      文件名，如 "data.txt"
+     * @param displacements 小车位置数组，与 data 一一对应
+     * @param data          待写入的信号数组
+     * @return 写入成功返回 true，否则返回 false
+     */
+    private boolean writeDisplacementDataToTxt(String dirPath, String fileName, double[] displacements, double[] data) {
+        if (data == null || displacements == null || displacements.length != data.length) {
+            ToastUtils.showShort("写入数据为空");
+            return false;
+        }
+        File dir = new File(dirPath);
+        //目录不存在时先创建目录
+        if (!dir.exists() && !dir.mkdirs()) {
+            ToastUtils.showShort("目录创建失败：" + dir.getAbsolutePath());
+            return false;
+        }
+        //每行一对：小车位置,信号值
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < data.length; i++) {
+            if (i > 0) {
+                sb.append("\n");
+            }
+            sb.append(formatNumber(displacements[i])).append(",").append(formatNumber(data[i]));
+        }
+        //覆盖写入文件
+        File file = new File(dir, fileName);
+        boolean success = FileIOUtils.writeFileFromString(file, sb.toString(), false);
+        if (success) {
+            Logger.e("写入txt数据共 " + data.length + " 对：" + file.getAbsolutePath());
+        } else {
+            ToastUtils.showShort("写入txt失败：" + file.getAbsolutePath());
+        }
+        return success;
+    }
+
+    /**
+     * 读取 txt 文件中的小车位置（横坐标）列。
+     * <p>
+     * 仅支持每行“小车位置,信号值”的新格式，取每行第一列；
+     * 旧格式（纯信号数据）返回空数组。
+     * <p>
+     * @param dirPath  目录路径
+     * @param fileName 文件名
+     * @return 小车位置数组；非新格式或读取失败时返回空数组
+     */
+    private double[] readDisplacementFromTxt(String dirPath, String fileName) {
+        File file = new File(dirPath, fileName);
+        if (!file.exists()) {
+            return new double[0];
+        }
+        String content = FileIOUtils.readFile2String(file, "UTF-8");
+        if (TextUtils.isEmpty(content)) {
+            return new double[0];
+        }
+        String[] lines = content.split("\\r?\\n");
+        if (lines.length <= 1) {
+            return new double[0];
+        }
+        List<Double> values = new ArrayList<>();
+        for (String line : lines) {
+            String[] cols = line.trim().split("[,，]");
+            if (cols.length != 2) {
+                //非新格式，返回空数组
+                return new double[0];
+            }
+            try {
+                values.add(Double.parseDouble(cols[0].trim()));
+            } catch (NumberFormatException e) {
+                //跳过非法数据
+                Logger.e("非法数据：" + line);
+            }
+        }
+        double[] data = new double[values.size()];
+        for (int i = 0; i < values.size(); i++) {
+            data[i] = values.get(i);
+        }
+        return data;
+    }
+
+    /**
+     * 格式化数值：整数去掉小数位，保持与原始信号文件格式一致。
+     */
+    private String formatNumber(double value) {
+        if (value == Math.floor(value) && !Double.isInfinite(value)) {
+            return String.valueOf((long) value);
+        }
+        return String.valueOf(value);
+    }
     /**
      * 将最近一次计算结果追加保存到txt文件。
      * 每行格式：钢筋直径,腐蚀量,保护层厚度,保存曲线的文件名,V1,V2,V3,V4,V5,V6,V7,腐蚀度计算值
@@ -1210,6 +1337,24 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
             sb.append(",").append(v);
         }
         sb.append(",").append(corrosionResult);
+        appendResultLine(sb.toString());
+    }
+
+    private void savebufferToTxt() {
+        String strRebarDiameter = binding.etCorrosionDiameter.getText().toString().trim();  //钢筋直径
+        if (TextUtils.isEmpty(strRebarDiameter)) {
+            ToastUtils.showShort("请填写钢筋直径和腐蚀量");
+            return;
+        }
+        //保护层厚：优先取输入框，未填写时取计算结果
+        String strCover = binding.etPrtceteLeft.getText().toString().trim();
+        if (TextUtils.isEmpty(strCover)) {
+            strCover = String.valueOf(lastSteelCorrResult.getCoverThickness());
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append(strRebarDiameter).append(",")
+                .append(strCover).append(",")
+                .append(lastCurveFileName);
         appendResultLine(sb.toString());
     }
 
@@ -1287,8 +1432,9 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
         if (data.length == 0) {
             data = new double[8000];
         }
-        // 将data 赋值给 bufferUtils
+        // 将data 赋值给 bufferUtils，无对应小车位置，清空位置缓存
         bufferUtils.addAll(data, 0, data.length);
+        displacementBufferUtils.clear();
     }
     /**
      * 弹出文件选择框，列出 GTJ 目录下的全部 txt 数据文件。
@@ -1341,6 +1487,12 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
         //文件数据写入缓存，供后续结算使用
         bufferUtils.clear();
         bufferUtils.addAll(data, 0, data.length);
+        //同步加载文件中的小车位置（横坐标），旧格式文件无位置时置空
+        displacementBufferUtils.clear();
+        double[] displacements = readDisplacementFromTxt(dirPath, fileName);
+        if (displacements.length == data.length) {
+            displacementBufferUtils.addAll(displacements, 0, displacements.length);
+        }
         //记录曲线来源文件名，供“保存结果”写入txt
         lastCurveFileName = fileName;
         //刷新曲线显示
@@ -1356,15 +1508,22 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
             ToastUtils.showShort("蓝牙数据缓存为空，请采集后再次按下");
             return;
         }
-        // 将蓝牙数据缓存赋值给 data 作为结算数据源
+        // 将蓝牙数据缓存赋值给 data 作为结算数据源，同步取出对应的小车位置
         double[] data = bufferUtils.getValues();
+        double[] displacements = displacementBufferUtils.getValues();
         bufferUtils.clear();
+        displacementBufferUtils.clear();
         stringBuilder.delete(0, stringBuilder.length());
         if(isSaveData) {
             // 生成日期字符串
             String strData = StringUtils.getStringTime(System.currentTimeMillis(), "yyyy-MM-dd_HHmmss");
             lastCurveFileName = "data_"+strData+".txt";
-            writeDataToTxt(android.os.Environment.getExternalStorageDirectory() + "/GTJ",  lastCurveFileName, data);
+            //每行保存一对“小车位置,信号值”，位置缺失时退化为仅保存信号
+            if (displacements.length == data.length) {
+                writeDisplacementDataToTxt(android.os.Environment.getExternalStorageDirectory() + "/GTJ", lastCurveFileName, displacements, data);
+            } else {
+                writeDataToTxt(android.os.Environment.getExternalStorageDirectory() + "/GTJ",  lastCurveFileName, data);
+            }
         }
         isSaveData = true;
 
@@ -1477,7 +1636,7 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
                 binding.etPrtceteLeft.setText(String.valueOf(steelCorrResult.getCoverThickness()));
             }
             refreshGrid();// 刷新钢筋列表
-            //binding.tvResult.setText(sbd);
+            binding.tvResult.setText(sbd);
             if (!StaticConstant.isRelease) {
                 //binding.tvResult.setText(corrosionBean.toString());
                 StyleAlertDialog2 styleAlertDialog = new StyleAlertDialog2(this);
@@ -1496,13 +1655,28 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
             //timerTimeVer = 0;
             checkInfo();
         }
+        else if (view.getId() == binding.btnDetect1.getId())
+        {
+            //将本次计算结果追加保存到txt
+            saveResultToTxt();
+            bufferUtils.clear();
+            displacementBufferUtils.clear();
+            timerTimeVer = 0;
+        }
+        else if (view.getId() == binding.btnDetect2.getId())
+        {
+            //将本次计算结果追加保存到txt
+            savebufferToTxt();
+            bufferUtils.clear();
+            displacementBufferUtils.clear();
+            timerTimeVer = 0;
+        }
         else if(view.getId() == binding.btnTempLading.getId())
         {
             isSaveData = false;
             tempGetData();
             tempLoading();
         }
-        // ... existing code ...
         else if (view.getId() == binding.btnSelectFile.getId())
         {
             //弹出选择框，选择GTJ目录下的文件并加载显示
@@ -1519,6 +1693,7 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
             //下发开始指令，并清空缓存重新采集
             sendCommand(CMD_START);
             bufferUtils.clear();
+            displacementBufferUtils.clear();
             timerTimeVer = 0;
             ToastUtils.showShort("已发送开始指令");
         }
@@ -1528,7 +1703,6 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
             sendCommand(CMD_STOP);
             ToastUtils.showShort("已发送结束指令");
         }
-// ... existing code ...
         else if (view.getId() == binding.tvSteelDiameter.getId())
         {
             OptionsPickerViewUtils.showSingleColumnPickerView(this, "请选择", "", CorrosionCurve.poleNormList, binding.tvSteelDiameter.getText().toString(), position -> binding.tvSteelDiameter.setText(CorrosionCurve.poleNormList.get(position)));

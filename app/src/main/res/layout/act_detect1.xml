@@ -48,7 +48,6 @@
                     android:layout_marginTop="14dp"
                     android:orientation="horizontal"
                     android:paddingLeft="13dp"
-
                     android:paddingRight="13dp">
 
                     <TextView
@@ -92,7 +91,6 @@
                     android:layout_marginTop="13dp"
                     android:orientation="horizontal"
                     android:paddingLeft="13dp"
-
                     android:paddingRight="13dp">
 
                     <TextView
@@ -134,7 +132,6 @@
                     android:layout_marginTop="13dp"
                     android:orientation="horizontal"
                     android:paddingLeft="13dp"
-
                     android:paddingRight="13dp">
 
                     <TextView
@@ -180,7 +177,6 @@
                     android:layout_marginTop="13dp"
                     android:orientation="horizontal"
                     android:paddingLeft="13dp"
-
                     android:paddingRight="13dp">
 
                     <TextView
@@ -226,7 +222,6 @@
                     android:layout_marginTop="13dp"
                     android:orientation="horizontal"
                     android:paddingLeft="13dp"
-
                     android:paddingRight="13dp">
 
                     <TextView
@@ -272,7 +267,6 @@
                     android:layout_marginTop="13dp"
                     android:orientation="horizontal"
                     android:paddingLeft="13dp"
-
                     android:paddingRight="13dp">
 
                     <TextView
@@ -310,160 +304,171 @@
                         android:textSize="21dp" />
                 </LinearLayout>
             </LinearLayout>
-
             <LinearLayout
+                android:id="@+id/layout_base1"
                 android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:layout_marginTop="3dp"
-                android:orientation="horizontal"
-                android:paddingLeft="13dp"
+                android:layout_height="wrap_content"
                 android:visibility="gone"
-                android:paddingRight="13dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
-                    android:focusable="true"
-                    android:focusableInTouchMode="true"
-                    android:gravity="center_vertical"
-                    android:text="钢筋设计直径："
-                    android:textColor="@color/color000"
-                    android:textSize="21dp" />
-
-                <EditText
-                    android:id="@+id/et_corrosion_diameter"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_edittext"
-                    android:cursorVisible="false"
-                    android:gravity="center_vertical"
-                    android:hint="请填写"
-                    android:inputType="numberDecimal"
+                android:orientation="vertical">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="3dp"
+                    android:orientation="horizontal"
                     android:paddingLeft="13dp"
-                    android:paddingRight="13dp"
-                    android:singleLine="true"
-                    android:textColor="@color/color000"
-                    android:textCursorDrawable="@null"
-                    android:textSize="21dp" />
+                    android:paddingRight="13dp">
 
-                <TextView
-                    android:layout_width="47dp"
-                    android:layout_height="match_parent"
-                    android:layout_marginStart="2dp"
-                    android:background="@drawable/bg_edittext_gray"
-                    android:gravity="center"
-                    android:text="mm"
-                    android:textColor="@color/color000"
-                    android:textSize="21dp" />
-            </LinearLayout>
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:layout_marginTop="3dp"
-                android:orientation="horizontal"
-                android:paddingLeft="13dp"
-                android:visibility="gone"
-                android:paddingRight="13dp">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:focusable="true"
+                        android:focusableInTouchMode="true"
+                        android:gravity="center_vertical"
+                        android:text="钢筋设计直径："
+                        android:textColor="@color/color000"
+                        android:textSize="21dp" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
-                    android:focusable="true"
-                    android:focusableInTouchMode="true"
-                    android:gravity="center_vertical"
-                    android:text="锈蚀剩余："
-                    android:textColor="@color/color000"
-                    android:textSize="21dp" />
+                    <EditText
+                        android:id="@+id/et_corrosion_diameter"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_edittext"
+                        android:cursorVisible="false"
+                        android:gravity="center_vertical"
+                        android:hint="请填写"
+                        android:inputType="numberDecimal"
+                        android:paddingLeft="13dp"
+                        android:paddingRight="13dp"
+                        android:singleLine="true"
+                        android:textColor="@color/color000"
+                        android:textCursorDrawable="@null"
+                        android:textSize="21dp" />
 
-                <EditText
-                    android:id="@+id/et_corr_left"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_edittext"
-                    android:cursorVisible="false"
-                    android:gravity="center_vertical"
-                    android:hint="请填写"
-                    android:inputType="numberDecimal"
+                    <TextView
+                        android:layout_width="47dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="2dp"
+                        android:background="@drawable/bg_edittext_gray"
+                        android:gravity="center"
+                        android:text="mm"
+                        android:textColor="@color/color000"
+                        android:textSize="21dp" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="3dp"
+                    android:orientation="horizontal"
                     android:paddingLeft="13dp"
-                    android:paddingRight="13dp"
-                    android:singleLine="true"
-                    android:textColor="@color/color000"
-                    android:textCursorDrawable="@null"
-                    android:textSize="21dp" />
+                    android:paddingRight="13dp">
 
-                <TextView
-                    android:layout_width="47dp"
-                    android:layout_height="match_parent"
-                    android:layout_marginStart="2dp"
-                    android:background="@drawable/bg_edittext_gray"
-                    android:gravity="center"
-                    android:text="mm"
-                    android:textColor="@color/color000"
-                    android:textSize="21dp" />
-            </LinearLayout>
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:layout_marginTop="3dp"
-                android:orientation="horizontal"
-                android:paddingLeft="13dp"
-                android:visibility="gone"
-                android:paddingRight="13dp">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:focusable="true"
+                        android:focusableInTouchMode="true"
+                        android:gravity="center_vertical"
+                        android:text="锈蚀量：            "
+                        android:textColor="@color/color000"
+                        android:textSize="21dp" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
-                    android:focusable="true"
-                    android:focusableInTouchMode="true"
-                    android:gravity="center_vertical"
-                    android:text="保护层厚度："
-                    android:textColor="@color/color000"
-                    android:textSize="21dp" />
+                    <EditText
+                        android:id="@+id/et_corr_left"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_edittext"
+                        android:cursorVisible="false"
+                        android:gravity="center_vertical"
+                        android:hint="请填写"
+                        android:inputType="numberDecimal"
+                        android:paddingLeft="13dp"
+                        android:paddingRight="13dp"
+                        android:singleLine="true"
+                        android:textColor="@color/color000"
+                        android:textCursorDrawable="@null"
+                        android:textSize="21dp" />
 
-                <EditText
-                    android:id="@+id/et_prtcete_left"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_edittext"
-                    android:cursorVisible="false"
-                    android:gravity="center_vertical"
-                    android:hint="请填写"
-                    android:inputType="numberDecimal"
+                    <TextView
+                        android:layout_width="47dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="2dp"
+                        android:background="@drawable/bg_edittext_gray"
+                        android:gravity="center"
+                        android:text="mm"
+                        android:textColor="@color/color000"
+                        android:textSize="21dp" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="3dp"
+                    android:orientation="horizontal"
                     android:paddingLeft="13dp"
-                    android:paddingRight="13dp"
-                    android:singleLine="true"
-                    android:textColor="@color/color000"
-                    android:textCursorDrawable="@null"
-                    android:textSize="21dp" />
+                    android:paddingRight="13dp">
 
-                <TextView
-                    android:layout_width="47dp"
-                    android:layout_height="match_parent"
-                    android:layout_marginStart="2dp"
-                    android:background="@drawable/bg_edittext_gray"
-                    android:gravity="center"
-                    android:text="mm"
-                    android:textColor="@color/color000"
-                    android:textSize="21dp" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:focusable="true"
+                        android:focusableInTouchMode="true"
+                        android:gravity="center_vertical"
+                        android:text="保护层厚度：    "
+                        android:textColor="@color/color000"
+                        android:textSize="21dp" />
+
+                    <EditText
+                        android:id="@+id/et_prtcete_left"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_edittext"
+                        android:cursorVisible="false"
+                        android:gravity="center_vertical"
+                        android:hint="请填写"
+                        android:inputType="numberDecimal"
+                        android:paddingLeft="13dp"
+                        android:paddingRight="13dp"
+                        android:singleLine="true"
+                        android:textColor="@color/color000"
+                        android:textCursorDrawable="@null"
+                        android:textSize="21dp" />
+
+                    <TextView
+                        android:layout_width="47dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="2dp"
+                        android:background="@drawable/bg_edittext_gray"
+                        android:gravity="center"
+                        android:text="mm"
+                        android:textColor="@color/color000"
+                        android:textSize="21dp" />
+                </LinearLayout>
+                <Button
+                    android:id="@+id/btn_detect1"
+                    android:layout_width="158dp"
+                    android:layout_height="30dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_button_30"
+                    android:text="保存 结果"
+                    android:textColor="@color/colorFFF"
+                    android:visibility="gone"
+                    android:textSize="20dp"
+                    />
+                <Button
+                    android:id="@+id/btn_detect2"
+                    android:layout_width="158dp"
+                    android:layout_height="30dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_button_30"
+                    android:text="保存 结果"
+                    android:textColor="@color/colorFFF"
+                    android:textSize="20dp"
+                    />
             </LinearLayout>
-
-
-            <Button
-                android:id="@+id/btn_detect1"
-                android:layout_width="158dp"
-                android:layout_height="30dp"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_button_30"
-                android:text="保存 结果"
-                android:textColor="@color/colorFFF"
-                android:visibility="gone"
-                android:textSize="20dp"
-                 />
-
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="40dp"
