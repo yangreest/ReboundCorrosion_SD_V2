@@ -85,6 +85,7 @@ public class RebounderDetectActivity extends BaseActivity<ActRebounderDetectBind
         binding.etJd.setOnClickListener(this::onViewClicked);
         binding.etSfbs.setOnClickListener(this::onViewClicked);
         binding.etJcyj.setOnClickListener(this::onViewClicked);
+        binding.etQdsjz.setOnClickListener(this::onViewClicked);
         binding.btnReturn.setOnClickListener(this::onViewClicked);
 
         color333 = ContextCompat.getColor(this, R.color.color333);
@@ -113,6 +114,7 @@ public class RebounderDetectActivity extends BaseActivity<ActRebounderDetectBind
                 detectionPumpingId = zoneBean.rebounderZoneBean.isPumping;
                 binding.etJcyj.setText(StaticConstant.detectionStandard.get(zoneBean.rebounderZoneBean.detectionStandard - 1));
                 detectionStandardId = zoneBean.rebounderZoneBean.detectionStandard;
+                binding.etQdsjz.setText(TextUtils.isEmpty(zoneBean.rebounderZoneBean.concreteStrengthDesign) ? "" : zoneBean.rebounderZoneBean.concreteStrengthDesign);
 
                 setTestingConfig();
             } else {
@@ -127,6 +129,7 @@ public class RebounderDetectActivity extends BaseActivity<ActRebounderDetectBind
                 detectionPumpingId = -1;
                 binding.etJcyj.setText(StaticConstant.detectionStandard.get(0));
                 detectionStandardId = 1;
+                binding.etQdsjz.setText("");
                 setTestingConfig();
             }
         }
@@ -244,6 +247,11 @@ public class RebounderDetectActivity extends BaseActivity<ActRebounderDetectBind
                 detectionStandardId = position + 1;
                 setTestingConfig();
             });
+        } else if (view.getId() == R.id.et_qdsjz) {
+            currentContent = binding.etQdsjz.getText().toString();
+            OptionsPickerViewUtils.showSingleColumnPickerView(this, "请选择", "", StaticConstant.concreteStrengthDesign, currentContent, position -> {
+                binding.etQdsjz.setText(StaticConstant.concreteStrengthDesign.get(position));
+            });
         } else if (view.getId() == R.id.btn_return) {
             showBackHint(200);
         }
@@ -323,6 +331,7 @@ public class RebounderDetectActivity extends BaseActivity<ActRebounderDetectBind
                 zoneBean.rebounderZoneBean.detectionAngle = detectionAngleId;
                 zoneBean.rebounderZoneBean.isPumping = detectionPumpingId;
                 zoneBean.rebounderZoneBean.detectionStandard = detectionStandardId;
+                zoneBean.rebounderZoneBean.concreteStrengthDesign = binding.etQdsjz.getText().toString();
                 zoneBean.rebounderZoneBean.startTime = StringUtils.getTime();
                 //
                 zoneBean.rebounderZoneBean.strZoneList = new Gson().toJson(testingList);

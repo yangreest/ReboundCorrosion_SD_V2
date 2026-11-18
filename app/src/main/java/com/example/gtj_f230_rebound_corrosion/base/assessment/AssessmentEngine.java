@@ -158,8 +158,7 @@ public class AssessmentEngine {
             return null;
         }
         try {
-            double v = Double.parseDouble(text.trim());
-            return v > 0 ? v : null;
+            return Double.parseDouble(text.trim());
         } catch (NumberFormatException e) {
             return null;
         }

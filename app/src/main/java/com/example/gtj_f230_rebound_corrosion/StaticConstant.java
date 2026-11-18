@@ -80,6 +80,8 @@ public class StaticConstant {
     private static final List<String> detectionAngleGZ1 = Arrays.asList("水平 0", "向上 15", "向上 30", "向上 45", "向上 60", "向上 75", "向上 90", "向下 15", "向下 30", "向下 45", "向下 60", "向下 75", "向下 90");
     public static final List<String> detectionPumping = Arrays.asList("否", "是");
     public static final List<String> detectionStandard = Arrays.asList("国家统一新版", "国家高强度4.5J", "国家高强度5.5J", "北京曲线", "河北曲线", "河南商品混凝土曲线", "山东曲线", "山东高强度曲线", "青岛曲线", "青岛高强度曲线", "辽宁曲线", "安徽低强度", "安徽高强度", "江苏泵送", "浙江卵石", "浙江碎石", "上海结构混凝土曲线", "福建卵石", "福建碎石", "福建泵送", "陕西泵送曲线", "宁夏泵送", "甘肃庆阳预拌混凝土曲线", "四川高强度", "贵州曲线", "水运工程2.207J", "铁路工程曲线", "广西泵送2023");
+    //混凝土强度设计值（C15-C60，每5MPa递增）
+    public static final List<String> concreteStrengthDesign = Arrays.asList("C15", "C20", "C25", "C30", "C35", "C40", "C45", "C50", "C55", "C60");
     private static final List<RebounderConfigBean> rebounderConfigBeanList = new ArrayList<>();
     private static final double[] dm_guizhou = {1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 7.0, 8.0, 9.0, 10.0};
     private static final double[] dm_standard = {0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0};

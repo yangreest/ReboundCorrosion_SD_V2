@@ -10,6 +10,7 @@ public class RebounderZoneBean implements Serializable {
     public int detectionAngle;  //检测角度 1：水平；2：30°
     public int isPumping; //是否泵送 0：否；1：是；
     public int detectionStandard; //检测依据 1：国家标准；2：上海
+    public String concreteStrengthDesign; //混凝土强度设计值（C15-C60）
     //
     public double min;  //测区最小换算值
     public double average;  //测区平均换算值
