@@ -140,6 +140,7 @@
                 android:lineSpacingExtra="5dp"
                 android:maxHeight="250dp"
                 android:padding="10dp"
+                android:visibility="gone"
                 android:textColor="@color/color666"
                 android:textSize="14dp" />
         </LinearLayout>
