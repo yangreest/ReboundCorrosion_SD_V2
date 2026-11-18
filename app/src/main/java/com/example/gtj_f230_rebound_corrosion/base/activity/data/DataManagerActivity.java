@@ -22,15 +22,23 @@ import com.example.gtj_f230_rebound_corrosion.StaticConstant;
 import com.example.gtj_f230_rebound_corrosion.base.activity.BaseActivity;
 import com.example.gtj_f230_rebound_corrosion.base.adapter.DataProjectListAdapter;
 import com.example.gtj_f230_rebound_corrosion.base.adapter.ZoneListAdapter;
+import com.example.gtj_f230_rebound_corrosion.base.assessment.AssessmentEngine;
+import com.example.gtj_f230_rebound_corrosion.base.model.CorrosionZoneBean;
+import com.example.gtj_f230_rebound_corrosion.base.model.F230ZoneBean;
 import com.example.gtj_f230_rebound_corrosion.base.model.ProjectBean;
+import com.example.gtj_f230_rebound_corrosion.base.model.RebounderZoneBean;
 import com.example.gtj_f230_rebound_corrosion.base.model.ZoneBean;
 import com.example.gtj_f230_rebound_corrosion.base.storage.GreenDaoHelper;
 import com.example.gtj_f230_rebound_corrosion.base.utils.DeleteFileUtils;
 import com.example.gtj_f230_rebound_corrosion.base.utils.OtherUtils;
 import com.example.gtj_f230_rebound_corrosion.base.utils.RecycleBinUtils;
+import com.example.gtj_f230_rebound_corrosion.base.utils.StringUtils;
 import com.example.gtj_f230_rebound_corrosion.base.view.StyleAlertDialog;
+import com.example.gtj_f230_rebound_corrosion.corrosion.model.CorrosionBean;
 import com.example.gtj_f230_rebound_corrosion.databinding.ActDataManagerBinding;
+import com.example.gtj_f230_rebound_corrosion.f230.model.WidthBean;
 import com.example.gtj_f230_rebound_corrosion.functions.database.greenDao.db.ZoneBeanDao;
+import com.example.gtj_f230_rebound_corrosion.rebound.model.RebounderBean;
 import com.example.gtj_f230_rebound_corrosion.thickness.model.Rebar240ZoneBean;
 import com.github.mjdev.libaums.UsbMassStorageDevice;
 import com.google.gson.Gson;
@@ -38,6 +46,7 @@ import com.orhanobut.logger.Logger;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
@@ -400,7 +409,7 @@ public class DataManagerActivity extends BaseActivity<ActDataManagerBinding> {
         if (viewId == R.id.btn_open) {
             openZoneDetails();
         } else if (viewId == R.id.btn_upload) {
-            ToastUtils.showShort("暂无上传功能");
+            generateMockAssessmentData();
         } else if (viewId == R.id.btn_export) {
             exportData();
         } else if (viewId == R.id.btn_delete) {
@@ -412,6 +421,159 @@ public class DataManagerActivity extends BaseActivity<ActDataManagerBinding> {
             dismissCurrentDialog();
             finish();
         }
+    }
+
+    //---------------------模拟数据（评估展示用）--------------------------
+    private static final String MOCK_PROJECT_NAME = "综合评估演示工程（模拟数据）";
+
+    /**
+     * 构造一套覆盖评估测试场景的模拟数据并入库，用于综合评估展示：
+     * 1.裂缝宽度分级（BR-01）：未检出＝Ⅰ、0.2mm 边界＝Ⅱ、0.3mm 边界＝Ⅲ、＞0.3mm＝Ⅳ，附加纵向裂缝/裂缝长度；
+     * 2.强度比 q 分级（BR-02a）：q≥100%＝Ⅰ、95%≤q＜100%＝Ⅱ、90%≤q＜95%＝Ⅲ、q＜90%＝Ⅳ；
+     * 3.合格性判定（BR-02b）：C45/C50/C60 设计等级 + 不同推定强度组合（低于标准值告警）；
+     * 4.锈蚀程度分级（BR-03）：≤5%＝Ⅰ、5%~15%＝Ⅱ、15%~30%＝Ⅲ、＞30%＝Ⅳ，含“无锈蚀”非数值文本；
+     * 5.设计强度缺失（FR-06）：q 与强度分级显示“待补充”，综合等级“待确认”；
+     * 6.电杆信息（FR-05）：预应力/普通杆型、荷载等级≥M 级等参数写入构件备注与锈蚀试验参数。
+     * 重复点击时先清理上一批模拟数据再重新生成。
+     */
+    private void generateMockAssessmentData() {
+        try {
+            List<ProjectBean> projectBeanList = GreenDaoHelper.getDaoSession(this).getProjectBeanDao().loadAll();
+            List<Long> mockProjectIds = new ArrayList<>();
+            if (projectBeanList != null) {
+                for (ProjectBean bean : projectBeanList) {
+                    if (bean != null && bean.id != null && TextUtils.equals(bean.name, MOCK_PROJECT_NAME)) {
+                        mockProjectIds.add(bean.id);
+                    }
+                }
+            }
+            if (!mockProjectIds.isEmpty()) {
+                deleteProjectsForever(mockProjectIds);
+            }
+            ProjectBean project = new ProjectBean();
+            project.name = MOCK_PROJECT_NAME;
+            project.address = "模拟数据生成地址（仅用于展示）";
+            project.id = GreenDaoHelper.getDaoSession(this).getProjectBeanDao().insert(project);
+            String time = StringUtils.getTime();
+
+            //构件1：全 Ⅰ 级优秀杆 + Ⅱ 级 a 级开裂边界（0.2mm 归Ⅱ级），配电线路·普通杆·荷载＜M 级
+            ZoneBean zone1 = buildMockZone(project, time, "01",
+                    "配电线路·普通钢筋混凝土杆·荷载等级I级(＜M级)·设计C45·依据SZ-2026-001",
+                    new double[]{0d, 0.20}, new String[]{"无裂缝(未检出)·横向·长0mm", "0.20mm边界·纵向裂缝·长350mm(长度超限待确认Q-06)"},
+                    new double[]{48.0, 45.5}, "C45",
+                    new String[]{"0", "3"}, new String[]{"0.5", "1.0"});
+            //构件2：Ⅱ 级组合（q=96% + 锈蚀12% 轻度），预应力杆·荷载≥M 级（标准≥C60，推定52 低于标准值→告警）
+            ZoneBean zone2 = buildMockZone(project, time, "02",
+                    "输电线路·预应力杆·荷载等级M级(≥M)·设计C50·q=96%·标准值C60：推定52.0低于C60→不符合安全标准告警",
+                    new double[]{0.15}, new String[]{"0.15mm·横向·长120mm"},
+                    new double[]{48.0}, "C50",
+                    new String[]{"12"}, new String[]{"2.0"});
+            //构件3：Ⅲ 级组合（0.3mm 边界 b 级开裂 + q=92% + 锈蚀25% 中度），部分预应力杆·荷载≥M 级
+            ZoneBean zone3 = buildMockZone(project, time, "03",
+                    "输电线路·部分预应力杆·荷载等级M级(≥M)·设计C50·q=92%·标准值C60：推定46.0低于C60→告警",
+                    new double[]{0.30}, new String[]{"0.30mm边界·纵向裂缝·长600mm(长度超限待确认Q-06)"},
+                    new double[]{46.0}, "C50",
+                    new String[]{"25"}, new String[]{"3.5"});
+            //构件4：Ⅳ 级严重组合（0.35mm c 级开裂 + q=84% + 锈蚀35% 重度），预应力杆·荷载≥M 级
+            ZoneBean zone4 = buildMockZone(project, time, "04",
+                    "输电线路·预应力杆·荷载等级M级(≥M)·设计C50·q=84%·标准值C60：推定42.0低于C60→告警",
+                    new double[]{0.35}, new String[]{"0.35mm·纵向裂缝·长800mm(长度超限待确认Q-06)"},
+                    new double[]{42.0}, "C50",
+                    new String[]{"35"}, new String[]{"5.0"});
+            //构件5：设计强度未登记（FR-06 缺失处理）：q 与强度分级“待补充”，综合等级“待确认”；含 Ⅲ/Ⅳ 级锈蚀对照点
+            ZoneBean zone5 = buildMockZone(project, time, "05",
+                    "配电线路·普通钢筋混凝土杆·荷载等级I级(＜M级)·设计强度未登记→q待补充·综合等级待确认",
+                    new double[]{0.25, 0.10}, new String[]{"0.25mm·横向·长200mm", "0.10mm·横向·长80mm"},
+                    new double[]{47.0, 44.0}, "",
+                    new String[]{"18", "32"}, new String[]{"2.5", "4.0"});
+
+            List<ZoneBean> zoneList = Arrays.asList(zone1, zone2, zone3, zone4, zone5);
+            GreenDaoHelper.getDaoSession(this).getZoneBeanDao().insertInTx(zoneList);
+            //工程级设计强度留空（禁止默认基准值），评估时以各构件 rebounderZoneBean.concreteStrengthDesign 为准
+            AssessmentEngine.setDesignStrength(project.id, "");
+            treatZoneIdSet.clear();
+            queryPageListProject();
+            queryShowZoneList();
+            ToastUtils.showShort("模拟数据已生成：1个工程 / " + zoneList.size() + "个构件");
+        } catch (Exception e) {
+            Logger.e("生成评估模拟数据失败", e);
+            ToastUtils.showShort("模拟数据生成失败"+e);
+        }
+    }
+
+    /**
+     * 按测点数组构造一个模拟构件：缝宽（含走向/长度备注）、回弹强度（含设计强度等级）、锈蚀（含距根距离）
+     */
+    private ZoneBean buildMockZone(ProjectBean project, String time, String number, String remark,
+                                   double[] widths, String[] widthRemarks,
+                                   double[] strengths, String designStrength,
+                                   String[] corrosionRates, String[] distances) {
+        ZoneBean zone = new ZoneBean();
+        zone.projectId = project.id;
+        zone.projectName = project.name;
+        zone.number = number;
+        zone.remark = remark;
+        //缝宽数据：width=0 表示未检出；widthAngle 90＝纵向裂缝、0＝横向裂缝
+        List<WidthBean> widthBeanList = new ArrayList<>();
+        for (int i = 0; i < widths.length; i++) {
+            WidthBean widthBean = new WidthBean();
+            widthBean.id = i + 1;
+            widthBean.time = time;
+            widthBean.width = widths[i];
+            widthBean.widthRaw = widths[i];
+            widthBean.widthAngle = widthRemarks[i].contains("纵向") ? 90f : 0f;
+            widthBeanList.add(widthBean);
+        }
+        zone.f230ZoneBean = new F230ZoneBean();
+        zone.f230ZoneBean.strZoneList = new Gson().toJson(widthBeanList);
+        zone.f230ZoneBean.zoneCount = widthBeanList.size();
+        zone.f230ZoneBean.startTime = time;
+        //回弹数据：直接给定推定强度值，设计强度等级写入 concreteStrengthDesign（如 C45），空＝未登记
+        //RebounderBean 无无参构造（有参构造会触发回弹换算），改用 Gson 反序列化直接填充字段
+        List<RebounderBean> rebounderBeanList = new ArrayList<>();
+        for (double strength : strengths) {
+            String strengthText = AssessmentEngine.fmt(strength);
+            String json = "{\"average\":" + strength + ",\"carbonize\":" + strength + ",\"strCar\":\"" + strengthText + "\","
+                    + "\"pouringSurface\":0,\"surface\":3,\"angle\":1,\"standardId\":1,"
+                    + "\"testNumber\":[],\"outliersNumber\":[]}";
+            rebounderBeanList.add(new Gson().fromJson(json, RebounderBean.class));
+        }
+        zone.rebounderZoneBean = new RebounderZoneBean();
+        zone.rebounderZoneBean.concreteStrengthDesign = TextUtils.isEmpty(designStrength) ? "" : designStrength;
+        zone.rebounderZoneBean.detectionStandard = 1;
+        zone.rebounderZoneBean.detectionSurface = 3;
+        zone.rebounderZoneBean.detectionAngle = 1;
+        zone.rebounderZoneBean.min = strengths[0];
+        zone.rebounderZoneBean.average = strengths[0];
+        zone.rebounderZoneBean.stdDev = 0d;
+        zone.rebounderZoneBean.presumption = strengths[0];
+        zone.rebounderZoneBean.strMin = AssessmentEngine.fmt(strengths[0]);
+        zone.rebounderZoneBean.strAverage = AssessmentEngine.fmt(strengths[0]);
+        zone.rebounderZoneBean.strStdDev = "0";
+        zone.rebounderZoneBean.strPresumption = AssessmentEngine.fmt(strengths[0]);
+        zone.rebounderZoneBean.strZoneList = new Gson().toJson(rebounderBeanList);
+        zone.rebounderZoneBean.zoneCount = rebounderBeanList.size();
+        zone.rebounderZoneBean.startTime = time;
+        //锈蚀数据：corrosion1 支持数值文本与“无锈蚀”等非数值文本（解析按0处理）
+        List<CorrosionBean> corrosionBeanList = new ArrayList<>();
+        for (int i = 0; i < corrosionRates.length; i++) {
+            corrosionBeanList.add(new CorrosionBean(distances[i], "14", "14", corrosionRates[i]));
+        }
+        zone.corrosionZoneBean = new CorrosionZoneBean();
+        //杆型/荷载等级信息：0＝普通锥形杆，规范0＝GB/T 4623-2025
+        zone.corrosionZoneBean.poleType = remark.contains("普通") ? 0 : 1;
+        zone.corrosionZoneBean.poleStandard = 0;
+        zone.corrosionZoneBean.poleHeight = "12";
+        zone.corrosionZoneBean.poleHeightReinforce = "12";
+        zone.corrosionZoneBean.poleBottomDiameter = "310";
+        zone.corrosionZoneBean.poleTopDiameter = "190";
+        zone.corrosionZoneBean.rebarDiameter = "14";
+        zone.corrosionZoneBean.hoopingDiameter = 4;
+        zone.corrosionZoneBean.Distance = distances[0];
+        zone.corrosionZoneBean.strZoneList = new Gson().toJson(corrosionBeanList);
+        zone.corrosionZoneBean.zoneCount = corrosionBeanList.size();
+        zone.corrosionZoneBean.startTime = time;
+        return zone;
     }
 
     //---------------------打开--------------------------

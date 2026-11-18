@@ -132,8 +132,7 @@
             android:gravity="center"
             android:text="上　　传"
             android:textColor="@color/colorFFF"
-            android:textSize="22dp"
-            android:visibility="gone" />
+            android:textSize="22dp"/>
 
         <Button
             android:id="@+id/btn_export"
