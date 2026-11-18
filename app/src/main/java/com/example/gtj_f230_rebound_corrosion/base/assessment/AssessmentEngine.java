@@ -22,8 +22,8 @@ import java.util.Locale;
 /**
  * 混凝土电杆综合评估引擎。
  * 分级与评估规则移植自《混凝土电杆综合评估Demo.html》：
- * 裂缝：未检出＝I 级；≤0.10mm＝II 级；≤0.20mm＝III 级；＞0.20mm＝IV 级；
- * 强度：实测强度低于设计强度＝IV 级，否则＝I 级（需已录入设计强度）；
+ * 裂缝：未检出＝I 级；≤0.20mm＝II 级；≤0.30mm＝III 级；＞0.30mm＝IV 级；
+ * 强度：强度比大于1= Ⅰ级；≤0.95=Ⅱ级；≤0.9=Ⅲ级；＞0.9=Ⅳ级
  * 锈蚀：＜5%＝I 级；＜15%＝II 级；＜30%＝III 级；≥30%＝IV 级；
  * 综合等级＝三项最高风险级，三项齐全且均可分级时形成。
  */
@@ -184,13 +184,13 @@ public class AssessmentEngine {
         crack.name = METRIC_NAMES[0];
         crack.unit = METRIC_UNITS[0];
         crack.shortName = METRIC_SHORTS[0];
-        crack.ruleText = "分级规则：未检出＝I 级；≤0.10mm＝II 级；≤0.20mm＝III 级；＞0.20mm＝IV 级";
+        crack.ruleText = "分级规则：未检出＝I 级；≤0.20mm＝II 级；≤0.30mm＝III 级；＞0.30mm＝IV 级";
         WidthBean widthBean = pointIndex < widths.size() ? widths.get(pointIndex) : null;
         crack.hasData = widthBean != null;
         if (widthBean != null) {
             boolean detected = widthBean.width > 0;
             crack.valueText = detected ? fmt(widthBean.width) : "未检出";
-            crack.grade = detected ? (widthBean.width <= 0.10 ? 2 : widthBean.width <= 0.20 ? 3 : 4) : 1;
+            crack.grade = !detected ? 1 : widthBean.width <= 0.20 ? 2 : widthBean.width <= 0.30 ? 3 : 4;
             crack.knownGrade = crack.grade;
             crack.complete = true;
             crack.status = "有效";
@@ -206,12 +206,18 @@ public class AssessmentEngine {
         strength.name = METRIC_NAMES[1];
         strength.unit = METRIC_UNITS[1];
         strength.shortName = METRIC_SHORTS[1];
-        strength.ruleText = "分级规则：实测强度低于设计强度＝IV 级，否则＝I 级";
+        strength.ruleText = "分级规则：强度比q大于1= Ⅰ级；≤0.95=Ⅱ级；≤0.9=Ⅲ级；＞0.9=Ⅳ级";
         RebounderBean rebounderBean = pointIndex < rebounds.size() ? rebounds.get(pointIndex) : null;
         strength.hasData = rebounderBean != null;
+
+        basis = zone.rebounderZoneBean != null && zone.rebounderZoneBean.concreteStrengthDesign != null
+                && zone.rebounderZoneBean.concreteStrengthDesign.length() > 1
+                ? parsePositive(zone.rebounderZoneBean.concreteStrengthDesign.substring(1))
+                : null;
         if (rebounderBean != null) {
             strength.valueText = TextUtils.isEmpty(rebounderBean.strCar) ? fmt(rebounderBean.carbonize) : rebounderBean.strCar;
             strength.recordCount = 1;
+            strength.timeText = zone.rebounderZoneBean.startTime;
             if (basis != null) {
                 strength.grade = rebounderBean.carbonize < basis ? 4 : 1;
                 strength.knownGrade = strength.grade;
@@ -245,6 +251,7 @@ public class AssessmentEngine {
             corrosion.complete = true;
             corrosion.status = "有效";
             corrosion.recordCount = 1;
+            corrosion.timeText = zone.corrosionZoneBean.startTime;
         }
         corrosion.detailTag = corrosion.complete ? null : corrosion.status;
         eval.metrics.add(corrosion);
