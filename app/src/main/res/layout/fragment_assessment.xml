@@ -215,6 +215,36 @@
                         android:layout_height="wrap_content"
                         android:textColor="@color/color999"
                         android:textSize="34dp" />
+                    <LinearLayout
+                        android:id="@+id/ll_advice"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginLeft="13dp"
+                        android:layout_marginTop="3dp"
+                        android:layout_marginRight="13dp"
+                        android:layout_marginBottom="8dp"
+                        android:background="@drawable/bg_assess_advice"
+                        android:orientation="vertical"
+                        android:paddingLeft="9dp"
+                        android:paddingTop="7dp"
+                        android:paddingRight="9dp"
+                        android:paddingBottom="7dp">
+
+                        <TextView
+                            android:id="@+id/tv_advice_title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/color333"
+                            android:textSize="17dp" />
+
+                        <TextView
+                            android:id="@+id/tv_advice_desc"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:textColor="@color/color666"
+                            android:textSize="14dp" />
+                    </LinearLayout>
 
                     <TextView
                         android:id="@+id/tv_sum_desc"
@@ -222,6 +252,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:textColor="@color/color666"
+                        android:visibility="gone"
                         android:textSize="14dp" />
 
                     <TextView
@@ -231,6 +262,7 @@
                         android:layout_marginTop="10dp"
                         android:text="已知单项风险"
                         android:textColor="@color/theme_color"
+                        android:visibility="gone"
                         android:textSize="16dp" />
 
                     <TextView
@@ -239,6 +271,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:textColor="@color/assess_orange"
+                        android:visibility="gone"
                         android:textSize="20dp"
                         android:textStyle="bold" />
 
@@ -246,6 +279,7 @@
                         android:id="@+id/tv_known_controls"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:visibility="gone"
                         android:layout_marginTop="3dp"
                         android:textColor="@color/color666"
                         android:textSize="14dp" />
@@ -255,42 +289,13 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
+                        android:visibility="gone"
                         android:text="综合等级待确认，保留已知单项风险提示"
                         android:textColor="@color/color666"
                         android:textSize="12dp" />
                 </LinearLayout>
             </ScrollView>
 
-            <LinearLayout
-                android:id="@+id/ll_advice"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="13dp"
-                android:layout_marginTop="3dp"
-                android:layout_marginRight="13dp"
-                android:layout_marginBottom="8dp"
-                android:background="@drawable/bg_assess_advice"
-                android:orientation="vertical"
-                android:paddingLeft="9dp"
-                android:paddingTop="7dp"
-                android:paddingRight="9dp"
-                android:paddingBottom="7dp">
-
-                <TextView
-                    android:id="@+id/tv_advice_title"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textColor="@color/color333"
-                    android:textSize="17dp" />
-
-                <TextView
-                    android:id="@+id/tv_advice_desc"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:textColor="@color/color666"
-                    android:textSize="14dp" />
-            </LinearLayout>
 
             <Button
                 android:id="@+id/btn_save"

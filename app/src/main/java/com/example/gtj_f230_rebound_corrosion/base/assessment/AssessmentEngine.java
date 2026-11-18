@@ -219,7 +219,12 @@ public class AssessmentEngine {
             strength.recordCount = 1;
             strength.timeText = zone.rebounderZoneBean.startTime;
             if (basis != null) {
-                strength.grade = rebounderBean.carbonize < basis ? 4 : 1;
+                String q_text = qText(rebounderBean.carbonize, basis);
+                Double q_double =parsePositive(q_text);
+                boolean detected = q_double < 100.0;
+                //strength.valueText = detected ? fmt(rebounderBean.carbonize) : "未检出";
+                strength.grade = !detected ? 1 : q_double >= 95.0 ? 2 : q_double >= 90.0 ? 3 : 4;
+                //strength.grade = rebounderBean.carbonize < basis ? 4 : 1;
                 strength.knownGrade = strength.grade;
                 strength.complete = true;
                 strength.status = "有效";
@@ -240,13 +245,13 @@ public class AssessmentEngine {
         corrosion.name = METRIC_NAMES[2];
         corrosion.unit = METRIC_UNITS[2];
         corrosion.shortName = METRIC_SHORTS[2];
-        corrosion.ruleText = "分级规则：＜5%＝I 级；＜15%＝II 级；＜30%＝III 级；≥30%＝IV 级";
+        corrosion.ruleText = "分级规则：≤5%＝I 级；≤15%＝II 级；≤30%＝III 级；＞30%＝IV 级";
         CorrosionBean corrosionBean = pointIndex < corrosions.size() ? corrosions.get(pointIndex) : null;
         Double corrosionValue = corrosionBean == null ? null : parsePositive(corrosionBean.corrosion1);
         corrosion.hasData = corrosionValue != null && corrosionValue <= 100;
         if (corrosion.hasData) {
             corrosion.valueText = corrosionBean.corrosion1;
-            corrosion.grade = corrosionValue < 5 ? 1 : corrosionValue < 15 ? 2 : corrosionValue < 30 ? 3 : 4;
+            corrosion.grade = corrosionValue <= 5 ? 1 : corrosionValue <= 15 ? 2 : corrosionValue <= 30 ? 3 : 4;
             corrosion.knownGrade = corrosion.grade;
             corrosion.complete = true;
             corrosion.status = "有效";
@@ -265,8 +270,49 @@ public class AssessmentEngine {
         eval.dataReady = eval.n == 3;
         eval.complete = eval.dataReady && crack.grade != null && strength.grade != null && corrosion.grade != null;
         if (eval.complete) {
-            eval.formalGrade = Math.max(crack.grade, Math.max(strength.grade, corrosion.grade));
+            // 三维真值表：[strength][crack][corrosion] → 综合等级
+            // 索引：strengthIdx = strength-1, crackIdx = crack-1, corrosionIdx = corrosion-1
+            int[][][] gradeTable = {
+                    // strength = 1
+                    {
+                            {1,2,3,4},  // crack=1
+                            {2,2,4,4},  // crack=2
+                            {3,3,4,4},  // crack=3
+                            {4,4,4,4}   // crack=4
+                    },
+                    // strength = 2
+                    {
+                            {2,2,3,4},  // crack=1
+                            {2,3,4,4},  // crack=2
+                            {3,3,4,4},  // crack=3
+                            {4,4,4,4}   // crack=4
+                    },
+                    // strength = 3
+                    {
+                            {3,4,4,4},  // crack=1
+                            {4,4,4,4},  // crack=2
+                            {4,4,4,4},  // crack=3
+                            {4,4,4,4}   // crack=4
+                    },
+                    // strength = 4
+                    {
+                            {4,4,4,4},  // crack=1
+                            {4,4,4,4},  // crack=2
+                            {4,4,4,4},  // crack=3
+                            {4,4,4,4}   // crack=4
+                    }
+            };
+
+            int s = strength.grade;
+            int c = crack.grade;
+            int co = corrosion.grade;
+            // 简单防御：限制在1~4，防止数组越界
+            s = Math.max(1, Math.min(4, s));
+            c = Math.max(1, Math.min(4, c));
+            co = Math.max(1, Math.min(4, co));
+            eval.formalGrade = gradeTable[s - 1][c - 1][co - 1];
         }
+
         List<Integer> knownGrades = new ArrayList<>();
         for (MetricEval metric : eval.metrics) {
             if (metric.knownGrade != null) {
@@ -297,17 +343,17 @@ public class AssessmentEngine {
         //处置建议
         int knownVal = eval.known == null ? 0 : eval.known;
         if (knownVal >= 4) {
-            eval.adviceTitle = "立即开展风险核查";
-            eval.adviceDesc = "立即上报并核查控制点，具体处置由运维负责人确认。";
+            eval.adviceTitle = "重度损伤";
+            eval.adviceDesc = "Ⅳ级重度损伤：建议更换电杆";
         } else if (knownVal == 3) {
-            eval.adviceTitle = "尽快组织专项核查";
-            eval.adviceDesc = "复测控制点，核实异常来源，按既有运维流程处理。";
+            eval.adviceTitle = "中度损伤";
+            eval.adviceDesc = "Ⅲ级中度损伤：建议钢筋除锈，修补缺陷，做加固处理";
         } else if (knownVal == 2) {
-            eval.adviceTitle = "安排现场复核";
-            eval.adviceDesc = "核对原始记录，确认后维护或修复，并安排复测。";
+            eval.adviceTitle = "轻度损伤";
+            eval.adviceDesc = "Ⅱ级轻度损伤：建议局部防护，涂加固涂料，混凝土表面封闭防护";
         } else if (eval.complete) {
-            eval.adviceTitle = "按既有计划跟踪";
-            eval.adviceDesc = "三项未触发分级阈值；外观异常仍需独立核查。";
+            eval.adviceTitle = "安全";
+            eval.adviceDesc = "不做处理，建议常规巡查";
         } else if (eval.dataReady && eval.basisPending) {
             eval.adviceTitle = "待补充设计强度";
             eval.adviceDesc = "本轮三项采集已完成，请在构件基本信息中录入设计强度（MPa）。";

@@ -171,10 +171,10 @@ public class AssessmentActivity extends BaseActivity<ActAssessmentBinding> {
         if (eval.controls.isEmpty()) {
             binding.tvKnownControls.setVisibility(View.GONE);
         } else {
-            binding.tvKnownControls.setVisibility(View.VISIBLE);
-            binding.tvKnownControls.setText("测点" + (pointIndex + 1) + " · " + TextUtils.join("、", eval.controls) + "控制");
+            //binding.tvKnownControls.setVisibility(View.VISIBLE);
+            //binding.tvKnownControls.setText("测点" + (pointIndex + 1) + " · " + TextUtils.join("、", eval.controls) + "控制");
         }
-        binding.tvKnownTip.setVisibility(eval.complete ? View.GONE : View.VISIBLE);
+        //binding.tvKnownTip.setVisibility(eval.complete ? View.GONE : View.VISIBLE);
 
         boolean urgent = eval.known != null && eval.known >= 4;
         binding.llAdvice.setBackgroundResource(urgent ? R.drawable.bg_assess_advice_urgent : R.drawable.bg_assess_advice);

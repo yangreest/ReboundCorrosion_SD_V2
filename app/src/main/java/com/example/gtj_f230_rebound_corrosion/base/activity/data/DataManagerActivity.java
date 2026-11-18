@@ -424,82 +424,227 @@ public class DataManagerActivity extends BaseActivity<ActDataManagerBinding> {
     }
 
     //---------------------模拟数据（评估展示用）--------------------------
-    private static final String MOCK_PROJECT_NAME = "综合评估演示工程（模拟数据）";
+    private static final String MOCK_PROJECT_NAME = "综合评估演示工程";
 
     /**
-     * 构造一套覆盖评估测试场景的模拟数据并入库，用于综合评估展示：
-     * 1.裂缝宽度分级（BR-01）：未检出＝Ⅰ、0.2mm 边界＝Ⅱ、0.3mm 边界＝Ⅲ、＞0.3mm＝Ⅳ，附加纵向裂缝/裂缝长度；
-     * 2.强度比 q 分级（BR-02a）：q≥100%＝Ⅰ、95%≤q＜100%＝Ⅱ、90%≤q＜95%＝Ⅲ、q＜90%＝Ⅳ；
-     * 3.合格性判定（BR-02b）：C45/C50/C60 设计等级 + 不同推定强度组合（低于标准值告警）；
-     * 4.锈蚀程度分级（BR-03）：≤5%＝Ⅰ、5%~15%＝Ⅱ、15%~30%＝Ⅲ、＞30%＝Ⅳ，含“无锈蚀”非数值文本；
-     * 5.设计强度缺失（FR-06）：q 与强度分级显示“待补充”，综合等级“待确认”；
-     * 6.电杆信息（FR-05）：预应力/普通杆型、荷载等级≥M 级等参数写入构件备注与锈蚀试验参数。
-     * 重复点击时先清理上一批模拟数据再重新生成。
-     */
-    private void generateMockAssessmentData() {
-        try {
-            List<ProjectBean> projectBeanList = GreenDaoHelper.getDaoSession(this).getProjectBeanDao().loadAll();
-            List<Long> mockProjectIds = new ArrayList<>();
-            if (projectBeanList != null) {
-                for (ProjectBean bean : projectBeanList) {
-                    if (bean != null && bean.id != null && TextUtils.equals(bean.name, MOCK_PROJECT_NAME)) {
-                        mockProjectIds.add(bean.id);
-                    }
+ * 构造一套覆盖评估测试场景的模拟数据并入库，用于综合评估展示：
+ * 1.裂缝宽度分级（BR-01）：未检出＝Ⅰ、0.2mm 边界＝Ⅱ、0.3mm 边界＝Ⅲ、＞0.3mm＝Ⅳ，附加纵向裂缝/裂缝长度；
+ * 2.强度比 q 分级（BR-02a）：q≥100%＝Ⅰ、95%≤q＜100%＝Ⅱ、90%≤q＜95%＝Ⅲ、q＜90%＝Ⅳ；
+ * 3.合格性判定（BR-02b）：C45/C50/C60 设计等级 + 不同推定强度组合（低于标准值告警）；
+ * 4.锈蚀程度分级（BR-03）：≤5%＝Ⅰ、5%~15%＝Ⅱ、15%~30%＝Ⅲ、＞30%＝Ⅳ，含“无锈蚀”非数值文本；
+ * 5.设计强度缺失（FR-06）：q 与强度分级显示“待补充”，综合等级“待确认”；
+ * 6.电杆信息（FR-05）：预应力/普通杆型、荷载等级≥M 级等参数写入构件备注与锈蚀试验参数。
+ * 重复点击时先清理上一批模拟数据再重新生成。
+ */
+// private void generateMockAssessmentData() {
+//     try {
+//         List<ProjectBean> projectBeanList = GreenDaoHelper.getDaoSession(this).getProjectBeanDao().loadAll();
+//         List<Long> mockProjectIds = new ArrayList<>();
+//         if (projectBeanList != null) {
+//             for (ProjectBean bean : projectBeanList) {
+//                 if (bean != null && bean.id != null && TextUtils.equals(bean.name, MOCK_PROJECT_NAME)) {
+//                     mockProjectIds.add(bean.id);
+//                 }
+//             }
+//         }
+//         if (!mockProjectIds.isEmpty()) {
+//             deleteProjectsForever(mockProjectIds);
+//         }
+//         ProjectBean project = new ProjectBean();
+//         project.name = MOCK_PROJECT_NAME;
+//         project.address = "模拟数据";
+//         project.id = GreenDaoHelper.getDaoSession(this).getProjectBeanDao().insert(project);
+//         String time = StringUtils.getTime();
+
+//         //region 原有5个构件（保留原有业务特殊场景）
+//         //构件1：全 Ⅰ 级优秀杆 + Ⅱ 级 a 级开裂边界（0.2mm 归Ⅱ级），配电线路·普通杆·荷载＜M 级
+//         ZoneBean zone1 = buildMockZone(project, time, "01",
+//                 "配电线路·普通钢筋混凝土杆·荷载等级I级(＜M级)·设计C45·依据SZ-2026-001",
+//                 new double[]{0d, 0.20}, new String[]{"无裂缝(未检出)·横向·长0mm", "0.20mm边界·纵向裂缝·长350mm(长度超限待确认Q-06)"},
+//                 new double[]{48.0, 45.5}, "C45",
+//                 new String[]{"0", "3"}, new String[]{"0.5", "1.0"});
+//         //构件2：Ⅱ 级组合（q=96% + 锈蚀12% 轻度），预应力杆·荷载≥M 级（标准≥C60，推定52 低于标准值→告警）
+//         ZoneBean zone2 = buildMockZone(project, time, "02",
+//                 "输电线路·预应力杆·荷载等级M级(≥M)·设计C50·q=96%·标准值C60：推定52.0低于C60→不符合安全标准告警",
+//                 new double[]{0.15}, new String[]{"0.15mm·横向·长120mm"},
+//                 new double[]{48.0}, "C50",
+//                 new String[]{"12"}, new String[]{"2.0"});
+//         //构件3：Ⅲ 级组合（0.3mm 边界 b 级开裂 + q=92% + 锈蚀25% 中度），部分预应力杆·荷载≥M 级
+//         ZoneBean zone3 = buildMockZone(project, time, "03",
+//                 "输电线路·部分预应力杆·荷载等级M级(≥M)·设计C50·q=92%·标准值C60：推定46.0低于C60→告警",
+//                 new double[]{0.30}, new String[]{"0.30mm边界·纵向裂缝·长600mm(长度超限待确认Q-06)"},
+//                 new double[]{46.0}, "C50",
+//                 new String[]{"25"}, new String[]{"3.5"});
+//         //构件4：Ⅳ 级严重组合（0.35mm c 级开裂 + q=84% + 锈蚀35% 重度），预应力杆·荷载≥M 级
+//         ZoneBean zone4 = buildMockZone(project, time, "04",
+//                 "输电线路·预应力杆·荷载等级M级(≥M)·设计C50·q=84%·标准值C60：推定42.0低于C60→告警",
+//                 new double[]{0.35}, new String[]{"0.35mm·纵向裂缝·长800mm(长度超限待确认Q-06)"},
+//                 new double[]{42.0}, "C50",
+//                 new String[]{"35"}, new String[]{"5.0"});
+//         //构件5：设计强度未登记（FR-06 缺失处理）：q 与强度分级“待补充”，综合等级“待确认”；含 Ⅲ/Ⅳ 级锈蚀对照点
+//         ZoneBean zone5 = buildMockZone(project, time, "05",
+//                 "配电线路·普通钢筋混凝土杆·荷载等级I级(＜M级)·设计强度未登记→q待补充·综合等级待确认",
+//                 new double[]{0.25, 0.10}, new String[]{"0.25mm·横向·长200mm", "0.10mm·横向·长80mm"},
+//                 new double[]{47.0, 44.0}, "",
+//                 new String[]{"18", "32"}, new String[]{"2.5", "4.0"});
+//         //endregion
+
+//         //region 【新增全覆盖等级对照构件：3项指标同等级，专门用来测试分级引擎】
+//         //构件6：BR01=Ⅰ(0，无裂缝)、BR02a=Ⅰ(q=100%)、BR03=Ⅰ(锈蚀5%)，C50，普通杆
+//         ZoneBean zone6 = buildMockZone(project, time, "06",
+//                 "配电线路·普通钢筋混凝土杆·荷载等级I级(＜M级)·C50【全Ⅰ级对照】裂缝Ⅰ｜强度比Ⅰ｜锈蚀Ⅰ",
+//                 new double[]{0.0}, new String[]{"无裂缝(未检出)·横向·长0mm"},
+//                 new double[]{50.0}, "C50",
+//                 new String[]{"5"}, new String[]{"0.8"});
+
+//         //构件7：BR01=Ⅱ(0.2mm边界)、BR02a=Ⅱ(q=95%)、BR03=Ⅱ(锈蚀15%)，C50，普通杆
+//         ZoneBean zone7 = buildMockZone(project, time, "07",
+//                 "配电线路·普通钢筋混凝土杆·荷载等级I级(＜M级)·C50【全Ⅱ级对照】裂缝Ⅱ｜强度比Ⅱ｜锈蚀Ⅱ",
+//                 new double[]{0.20}, new String[]{"0.20mm边界·横向·长180mm"},
+//                 new double[]{47.5}, "C50",
+//                 new String[]{"15"}, new String[]{"1.6"});
+
+//         //构件8：BR01=Ⅲ(0.3mm边界)、BR02a=Ⅲ(q=90%)、BR03=Ⅲ(锈蚀30%)，C50，部分预应力杆
+//         ZoneBean zone8 = buildMockZone(project, time, "08",
+//                 "输电线路·部分预应力杆·荷载等级M级(≥M)·C50【全Ⅲ级对照】裂缝Ⅲ｜强度比Ⅲ｜锈蚀Ⅲ",
+//                 new double[]{0.30}, new String[]{"0.30mm边界·纵向·长450mm"},
+//                 new double[]{45.0}, "C50",
+//                 new String[]{"30"}, new String[]{"3.2"});
+
+//         //构件9：BR01=Ⅳ(0.31mm>0.3)、BR02a=Ⅳ(q=89%)、BR03=Ⅳ(锈蚀31%)，C50，预应力杆
+//         ZoneBean zone9 = buildMockZone(project, time, "09",
+//                 "输电线路·预应力杆·荷载等级M级(≥M)·C50【全Ⅳ级对照】裂缝Ⅳ｜强度比Ⅳ｜锈蚀Ⅳ",
+//                 new double[]{0.31}, new String[]{"0.31mm·纵向·长700mm"},
+//                 new double[]{44.5}, "C50",
+//                 new String[]{"31"}, new String[]{"4.8"});
+//         //endregion
+
+//         List<ZoneBean> zoneList = Arrays.asList(zone1, zone2, zone3, zone4, zone5, zone6, zone7, zone8, zone9);
+//         GreenDaoHelper.getDaoSession(this).getZoneBeanDao().insertInTx(zoneList);
+//         //工程级设计强度留空（禁止默认基准值），评估时以各构件 rebounderZoneBean.concreteStrengthDesign 为准
+//         AssessmentEngine.setDesignStrength(project.id, "");
+//         treatZoneIdSet.clear();
+//         queryPageListProject();
+//         queryShowZoneList();
+//         ToastUtils.showShort("模拟数据已生成：1个工程 / " + zoneList.size() + "个构件");
+//     } catch (Exception e) {
+//         Logger.e("生成评估模拟数据失败", e);
+//         ToastUtils.showShort("模拟数据生成失败"+e);
+//     }
+// }
+
+
+/**
+ * 构造一套覆盖评估测试场景的模拟数据并入库，用于综合评估展示：
+ * 真值表：强度、裂缝、锈蚀 4×4×4=64组全组合，综合分级严格按给定矩阵判定
+ * 1.裂缝宽度分级（BR-01）：未检出＝Ⅰ、0.2mm 边界＝Ⅱ、0.3mm 边界＝Ⅲ、＞0.3mm＝Ⅳ
+ * 2.强度比 q 分级（BR-02a）：q≥100%＝Ⅰ、95%≤q＜100%＝Ⅱ、90%≤q＜95%＝Ⅲ、q＜90%＝Ⅳ
+ * 3.锈蚀程度分级（BR-03）：≤5%＝Ⅰ、5%~15%＝Ⅱ、15%~30%＝Ⅲ、＞30%＝Ⅳ
+ * 4.合格性判定（BR-02b）、FR-06设计强度缺失、FR-05杆型信息如需可再追加独立构件
+ * 重复点击时先清理上一批模拟数据再重新生成。
+ */
+private void generateMockAssessmentData() {
+    try {
+        List<ProjectBean> projectBeanList = GreenDaoHelper.getDaoSession(this).getProjectBeanDao().loadAll();
+        List<Long> mockProjectIds = new ArrayList<>();
+        if (projectBeanList != null) {
+            for (ProjectBean bean : projectBeanList) {
+                if (bean != null && bean.id != null && TextUtils.equals(bean.name, MOCK_PROJECT_NAME)) {
+                    mockProjectIds.add(bean.id);
                 }
             }
-            if (!mockProjectIds.isEmpty()) {
-                deleteProjectsForever(mockProjectIds);
-            }
-            ProjectBean project = new ProjectBean();
-            project.name = MOCK_PROJECT_NAME;
-            project.address = "模拟数据生成地址（仅用于展示）";
-            project.id = GreenDaoHelper.getDaoSession(this).getProjectBeanDao().insert(project);
-            String time = StringUtils.getTime();
-
-            //构件1：全 Ⅰ 级优秀杆 + Ⅱ 级 a 级开裂边界（0.2mm 归Ⅱ级），配电线路·普通杆·荷载＜M 级
-            ZoneBean zone1 = buildMockZone(project, time, "01",
-                    "配电线路·普通钢筋混凝土杆·荷载等级I级(＜M级)·设计C45·依据SZ-2026-001",
-                    new double[]{0d, 0.20}, new String[]{"无裂缝(未检出)·横向·长0mm", "0.20mm边界·纵向裂缝·长350mm(长度超限待确认Q-06)"},
-                    new double[]{48.0, 45.5}, "C45",
-                    new String[]{"0", "3"}, new String[]{"0.5", "1.0"});
-            //构件2：Ⅱ 级组合（q=96% + 锈蚀12% 轻度），预应力杆·荷载≥M 级（标准≥C60，推定52 低于标准值→告警）
-            ZoneBean zone2 = buildMockZone(project, time, "02",
-                    "输电线路·预应力杆·荷载等级M级(≥M)·设计C50·q=96%·标准值C60：推定52.0低于C60→不符合安全标准告警",
-                    new double[]{0.15}, new String[]{"0.15mm·横向·长120mm"},
-                    new double[]{48.0}, "C50",
-                    new String[]{"12"}, new String[]{"2.0"});
-            //构件3：Ⅲ 级组合（0.3mm 边界 b 级开裂 + q=92% + 锈蚀25% 中度），部分预应力杆·荷载≥M 级
-            ZoneBean zone3 = buildMockZone(project, time, "03",
-                    "输电线路·部分预应力杆·荷载等级M级(≥M)·设计C50·q=92%·标准值C60：推定46.0低于C60→告警",
-                    new double[]{0.30}, new String[]{"0.30mm边界·纵向裂缝·长600mm(长度超限待确认Q-06)"},
-                    new double[]{46.0}, "C50",
-                    new String[]{"25"}, new String[]{"3.5"});
-            //构件4：Ⅳ 级严重组合（0.35mm c 级开裂 + q=84% + 锈蚀35% 重度），预应力杆·荷载≥M 级
-            ZoneBean zone4 = buildMockZone(project, time, "04",
-                    "输电线路·预应力杆·荷载等级M级(≥M)·设计C50·q=84%·标准值C60：推定42.0低于C60→告警",
-                    new double[]{0.35}, new String[]{"0.35mm·纵向裂缝·长800mm(长度超限待确认Q-06)"},
-                    new double[]{42.0}, "C50",
-                    new String[]{"35"}, new String[]{"5.0"});
-            //构件5：设计强度未登记（FR-06 缺失处理）：q 与强度分级“待补充”，综合等级“待确认”；含 Ⅲ/Ⅳ 级锈蚀对照点
-            ZoneBean zone5 = buildMockZone(project, time, "05",
-                    "配电线路·普通钢筋混凝土杆·荷载等级I级(＜M级)·设计强度未登记→q待补充·综合等级待确认",
-                    new double[]{0.25, 0.10}, new String[]{"0.25mm·横向·长200mm", "0.10mm·横向·长80mm"},
-                    new double[]{47.0, 44.0}, "",
-                    new String[]{"18", "32"}, new String[]{"2.5", "4.0"});
-
-            List<ZoneBean> zoneList = Arrays.asList(zone1, zone2, zone3, zone4, zone5);
-            GreenDaoHelper.getDaoSession(this).getZoneBeanDao().insertInTx(zoneList);
-            //工程级设计强度留空（禁止默认基准值），评估时以各构件 rebounderZoneBean.concreteStrengthDesign 为准
-            AssessmentEngine.setDesignStrength(project.id, "");
-            treatZoneIdSet.clear();
-            queryPageListProject();
-            queryShowZoneList();
-            ToastUtils.showShort("模拟数据已生成：1个工程 / " + zoneList.size() + "个构件");
-        } catch (Exception e) {
-            Logger.e("生成评估模拟数据失败", e);
-            ToastUtils.showShort("模拟数据生成失败"+e);
         }
+        if (!mockProjectIds.isEmpty()) {
+            deleteProjectsForever(mockProjectIds);
+        }
+        ProjectBean project = new ProjectBean();
+        project.name = MOCK_PROJECT_NAME;
+        project.address = "综合分级真值表4×4×4全组合模拟库";
+        project.id = GreenDaoHelper.getDaoSession(this).getProjectBeanDao().insert(project);
+        String time = StringUtils.getTime();
+
+        List<ZoneBean> zoneList = new ArrayList<>();
+
+        // 单项基准值
+        // 强度：Ⅰ q=100%(50.0)，Ⅱ q=95%(47.5)，Ⅲ q=90%(45.0)，Ⅳ q=89%(44.5)
+        double[] strengthVal = {50.0, 47.5, 45.0, 44.5};
+        String[] strengthTag = {"Ⅰ", "Ⅱ", "Ⅲ", "Ⅳ"};
+        // 裂缝：Ⅰ 0.0，Ⅱ 0.20，Ⅲ 0.30，Ⅳ 0.31
+        double[] crackVal = {0.0, 0.20, 0.30, 0.31};
+        String[] crackTag = {"Ⅰ", "Ⅱ", "Ⅲ", "Ⅳ"};
+        String[] crackDesc = {
+                "无裂缝(未检出)·横向·长0mm",
+                "0.20mm边界·横向·长180mm",
+                "0.30mm边界·纵向·长450mm",
+                "0.31mm·纵向·长700mm"
+        };
+        // 锈蚀：Ⅰ 5%，Ⅱ15%，Ⅲ30%，Ⅳ31%
+        String[] rustVal = {"5", "15", "30", "31"};
+        String[] rustTag = {"Ⅰ", "Ⅱ", "Ⅲ", "Ⅳ"};
+        double[] rustThickness = {0.8, 1.6, 3.2, 4.8};
+
+        // ========== 真值表 [强度][裂缝][锈蚀] → 综合等级 ==========
+        char[][] resultTable = {
+                // 强度Ⅰ
+                {'Ⅰ','Ⅱ','Ⅲ','Ⅳ',
+                 'Ⅱ','Ⅱ','Ⅳ','Ⅳ',
+                 'Ⅲ','Ⅲ','Ⅳ','Ⅳ',
+                 'Ⅳ','Ⅳ','Ⅳ','Ⅳ'},
+                // 强度Ⅱ
+                {'Ⅱ','Ⅱ','Ⅲ','Ⅳ',
+                 'Ⅱ','Ⅲ','Ⅳ','Ⅳ',
+                 'Ⅲ','Ⅲ','Ⅳ','Ⅳ',
+                 'Ⅳ','Ⅳ','Ⅳ','Ⅳ'},
+                // 强度Ⅲ
+                {'Ⅲ','Ⅳ','Ⅳ','Ⅳ',
+                 'Ⅳ','Ⅳ','Ⅳ','Ⅳ',
+                 'Ⅳ','Ⅳ','Ⅳ','Ⅳ',
+                 'Ⅳ','Ⅳ','Ⅳ','Ⅳ'},
+                // 强度Ⅳ
+                {'Ⅳ','Ⅳ','Ⅳ','Ⅳ',
+                 'Ⅳ','Ⅳ','Ⅳ','Ⅳ',
+                 'Ⅳ','Ⅳ','Ⅳ','Ⅳ',
+                 'Ⅳ','Ⅳ','Ⅳ','Ⅳ'}
+        };
+
+        int zoneNo = 1;
+        // 三层循环：强度i(0~3)，裂缝j(0~3)，锈蚀k(0~3)
+        for (int i = 0; i < 4; i++) {
+            for (int j = 0; j < 4; j++) {
+                for (int k = 0; k < 4; k++) {
+                    int idx = j * 4 + k;
+                    char compGrade = resultTable[i][idx];
+                    String note = String.format("【强度%s｜裂缝%s｜锈蚀%s → 综合%s】C50基准",
+                            strengthTag[i], crackTag[j], rustTag[k], compGrade);
+
+                    String zoneCode = String.format("%02d", zoneNo);
+                    ZoneBean zone = buildMockZone(project, time, zoneCode,
+                            note,
+                            new double[]{crackVal[j]},
+                            new String[]{crackDesc[j]},
+                            new double[]{strengthVal[i]},
+                            "C50",
+                            new String[]{rustVal[k]},
+                            new String[]{String.valueOf(rustThickness[k])});
+                    zoneList.add(zone);
+                    zoneNo++;
+                }
+            }
+        }
+
+        GreenDaoHelper.getDaoSession(this).getZoneBeanDao().insertInTx(zoneList);
+        AssessmentEngine.setDesignStrength(project.id, "");
+        treatZoneIdSet.clear();
+        queryPageListProject();
+        queryShowZoneList();
+        ToastUtils.showShort("模拟数据已生成：1个工程 / " + zoneList.size() + "个构件（4×4×4真值矩阵）");
+    } catch (Exception e) {
+        Logger.e("生成评估模拟数据失败", e);
+        ToastUtils.showShort("模拟数据生成失败"+e);
     }
+}
+
+
 
     /**
      * 按测点数组构造一个模拟构件：缝宽（含走向/长度备注）、回弹强度（含设计强度等级）、锈蚀（含距根距离）
