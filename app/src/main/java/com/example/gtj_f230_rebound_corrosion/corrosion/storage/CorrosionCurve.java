@@ -10,7 +10,7 @@ import java.util.Arrays;
 import java.util.List;
 
 public class CorrosionCurve {
-    public static List<String> poleNormList = Arrays.asList("7", "8", "9", "10", "11", "14", "16");  //12
+    public static List<String> poleNormList = Arrays.asList("/","7", "8", "9", "10", "11","12", "14", "16");  //12
     public static List<Integer> poleNormList1 = Arrays.asList(7, 8, 9, 10, 11, 14, 16);  //12
     //钢筋直径7
     public static List<StandardCurveBean> curve_7_200 = new ArrayList<>();

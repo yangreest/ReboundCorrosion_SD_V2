@@ -34,12 +34,18 @@ public class CorrosionBean implements Serializable {
         this.distance = distance; // 距离根部
         this.designSteelDameter = designSteelDameter; // 设计钢筋直径
         this.diameter = diameter; // 钢筋直径
-        double corr = Double.parseDouble(diameter) * (100.0-Double.parseDouble(corrosion1) ) * 0.01;
+        //double corr = Double.parseDouble(diameter) * (100.0-Double.parseDouble(corrosion1) ) * 0.01;
         this.corrosion1 = corrosion1;
-        this.strCheckArea = String.format("%.2f", corr);
+        //this.strCheckArea = String.format("%.2f", corr);
         //corrosion1可能为非数值文本（如“无锈蚀”），此时按锈蚀度0计算，剩余直径即设计直径
         double corrosionRate = parseCorrosionRate(corrosion1);
-        this.strCheckArea =String.format("%.2f", Double.parseDouble(designSteelDameter) * (1.0- corrosionRate*0.01));
+        if(designSteelDameter =="/"){
+            this.strCheckArea =null;
+        }
+        else{
+            this.strCheckArea =String.format("%.2f", Double.parseDouble(designSteelDameter) * (1.0- corrosionRate*0.01));
+        }
+
 //        double designR = Double.parseDouble(designSteelDameter) / 2;
 //        double checkR = Double.parseDouble(diameter) / 2;
 //        //截面积

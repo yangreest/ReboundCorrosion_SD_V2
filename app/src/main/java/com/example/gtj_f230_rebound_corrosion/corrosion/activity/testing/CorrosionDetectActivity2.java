@@ -1600,7 +1600,7 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
             binding.etCorrosionDiameter.setText("9");
         }
         if (TextUtils.isEmpty(binding.tvSteelDiameter.getText().toString().trim())){
-            binding.tvSteelDiameter.setText("14");
+            binding.tvSteelDiameter.setText("/");
         }
         CorrosionBean corrosionBean;
         if(!steelCorrResult.isCorroded()){
