@@ -22,7 +22,7 @@ import com.example.gtj_f230_rebound_corrosion.rebound.activity.setting.Instrumen
 
 @SuppressLint({"InflateParams", "SetTextI18n"})
 public class SettingActivity extends BaseActivity<ActSettingBinding> {
-    private static final String strVersion = "Ver:1.0-202604151401";
+    private static final String strVersion = "Ver:1.0-202611231012";
 
     @Override
     protected ActSettingBinding getBinding() {
