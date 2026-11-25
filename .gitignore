@@ -91,6 +91,7 @@ fastlane/screenshots
 fastlane/test_output
 fastlane/readme.md
 
+
 # Version control
 vcs.xml
 
@@ -99,6 +100,7 @@ lint/intermediates/
 lint/generated/
 lint/outputs/
 lint/tmp/
+_snapshot_1125/
 # lint/reports/
 
 # Android Profiling

@@ -208,7 +208,8 @@
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rv_serialNum"
             android:layout_width="118dp"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent"
+            android:visibility="invisible" />
 
         <LinearLayout
             android:layout_width="match_parent"

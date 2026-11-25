@@ -59,6 +59,8 @@ public class ScanningBluetoothActivity extends BaseActivity<ActScanningBluetooth
         binding.btnScanning.setOnClickListener(this::onViewClicked);
         binding.btnReturn.setOnClickListener(this::onViewClicked);
         initRecyclerView();
+        //扫描期间暂停自动重连，避免设备刚断开又被后台连上（连上后停止广播）导致搜索不到
+        BluetoothManager.setScanning(true);
         if (type.equals(SCAN_CORROSION)) {
             BluetoothManager.unConnect(SPUtils.getInstance().getString(StaticConstant.SP_CORROSION_BLE_MAC));
         } else {
@@ -172,5 +174,12 @@ public class ScanningBluetoothActivity extends BaseActivity<ActScanningBluetooth
             sbf.append(bleName).append("（").append(bleMac).append("）");
         }
         return sbf.toString();
+    }
+
+    @Override
+    protected void onDestroy() {
+        //退出扫描页后恢复自动重连
+        BluetoothManager.setScanning(false);
+        super.onDestroy();
     }
 }

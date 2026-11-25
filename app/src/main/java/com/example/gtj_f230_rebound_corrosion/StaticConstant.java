@@ -10,6 +10,7 @@ import com.printer.sdk.PrinterInstance;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Created by wd_mac on 2018/12/29.
@@ -68,6 +69,23 @@ public class StaticConstant {
     public static final String USR_SERVICE = "0000ffe0-0000-1000-8000-00805f9b34fb";
     public static final String USR_CHARACTER_NOTIFY = "0000ffe1-0000-1000-8000-00805f9b34fb";
     public static final String USR_CHARACTER_WRITE = "0000ffe1-0000-1000-8000-00805f9b34fb";
+    
+    //特征值：回弹仪（旧版）
+    //    public static final String USR_SERVICE1 = "0000ffe0-0000-1000-8000-00805f9b34fb";
+    //    public static final String USR_CHARACTER_NOTIFY1 = "0000ffe1-0000-1000-8000-00805f9b34fb";
+    //    public static final String USR_CHARACTER_WRITE1 = "0000ffe1-0000-1000-8000-00805f9b34fb";
+    //特征值：回弹仪（新版）
+    public static final String USR_SERVICE1 = "000018F0-0000-1000-8000-00805f9b34fb";
+    public static final String USR_CHARACTER_NOTIFY1 = "00002AF0-0000-1000-8000-00805f9b34fb";
+    public static final String USR_CHARACTER_WRITE1 = "00002AF1-0000-1000-8000-00805f9b34fb";
+    //电杆锈蚀仪 UUID
+    public static final UUID USR_SERVICE_UUID = UUID.fromString(USR_SERVICE);
+    public static final UUID USR_CHARACTER_NOTIFY_UUID = UUID.fromString(USR_CHARACTER_NOTIFY);
+    public static final UUID USR_CHARACTER_WRITE_UUID = UUID.fromString(USR_CHARACTER_WRITE);
+    //回弹仪（新版）UUID
+    public static final UUID USR_SERVICE1_UUID = UUID.fromString(USR_SERVICE1);
+    public static final UUID USR_CHARACTER_NOTIFY1_UUID = UUID.fromString(USR_CHARACTER_NOTIFY1);
+    public static final UUID USR_CHARACTER_WRITE1_UUID = UUID.fromString(USR_CHARACTER_WRITE1);
 
     public static final List<String> detectionType = Arrays.asList("预制梁", "预制板", "预制柱", "预制墙", "现浇梁", "现浇板", "现浇柱", "现浇墙", "预制桁架", "其他");
     public static final List<String> detectionSurface = Arrays.asList("表面", "底面", "侧面");

@@ -15,21 +15,15 @@ import com.example.gtj_f230_rebound_corrosion.base.utils.BytesConversion;
 import com.example.gtj_f230_rebound_corrosion.base.utils.StringUtils;
 import com.example.gtj_f230_rebound_corrosion.databinding.ActInstrumentCalibrationBinding;
 import com.example.gtj_f230_rebound_corrosion.StaticConstant;
-import com.inuker.bluetooth.library.BluetoothManager;
-import com.inuker.bluetooth.library.Constants;
-import com.inuker.bluetooth.library.connect.listener.BleConnectStatusListener;
-import com.inuker.bluetooth.library.connect.response.BleNotifyResponse;
 import com.orhanobut.logger.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 @SuppressLint("SetTextI18n")
 public class InstrumentCalibrationActivity extends BaseActivity<ActInstrumentCalibrationBinding> {
 
     private BeepSoundVibrateUtils beepSoundVibrateUtils;
-    private String spMac;
 
     @Override
     protected ActInstrumentCalibrationBinding getBinding() {
@@ -40,7 +34,7 @@ public class InstrumentCalibrationActivity extends BaseActivity<ActInstrumentCal
     protected void initLabel() {
         initBatteryReceiver(binding.navigationBar);
         initDeviceStatusExecutor(binding.navigationBar);
-        
+
         binding.navigationBar.setTitleText("仪器率定");
     }
 
@@ -61,57 +55,28 @@ public class InstrumentCalibrationActivity extends BaseActivity<ActInstrumentCal
     }
 
     private void initData() {
-        spMac = SPUtils.getInstance().getString(StaticConstant.SP_REBOUND_BLE_MAC);
         beepSoundVibrateUtils = new BeepSoundVibrateUtils(this);
-        connectDevice();
     }
 
-    private void connectDevice() {
-        if (isExist) {
-            BluetoothManager.getClient().registerConnectStatusListener(spMac, mBleConnectStatusListener);
-            if (BluetoothManager.getConnectStatus(spMac)) {
-                notifyBluetoothDevice();
-            } else {
-                progressiveDialog.show();
-                BluetoothManager.connectBluetoothDevice(spMac, flag -> {
-                });
-            }
-        }
+    @Override
+    protected String getBluetoothMac() {
+        return SPUtils.getInstance().getString(StaticConstant.SP_REBOUND_BLE_MAC);
     }
 
-    private final BleConnectStatusListener mBleConnectStatusListener = new BleConnectStatusListener() {
-        @Override
-        public void onConnectStatusChanged(String mac, int status) {
-            progressiveDialog.dismiss();
-            if (status == Constants.STATUS_CONNECTED) {
-                Logger.d(mac + " =STATUS_CONNECTED");
-                notifyBluetoothDevice();
-            } else if (status == Constants.STATUS_DISCONNECTED) {
-                Logger.d(mac + "=STATUS_DISCONNECTED");
-                if (binding.navigationBar != null) {
-                    binding.navigationBar.postDelayed(() -> connectDevice(), 1000);
-                }
-            }
-        }
-    };
+    @Override
+    protected boolean isReboundDevice() {
+        return true;
+    }
 
-    private void notifyBluetoothDevice() {
-        BluetoothManager.notifyBluetoothDevice(spMac, new BleNotifyResponse() {
-            @Override
-            public void onNotify(UUID service, UUID character, byte[] value) {
-                if (!isShow) {
-                    return;
-                }
-                String string = StringUtils.byteArraytoHex(value);
-                notifyRefreshData(string);
-            }
+    @Override
+    protected void onBluetoothDataReceived(byte[] data) {
+        String string = StringUtils.byteArraytoHex(data);
+        notifyRefreshData(string);
+    }
 
-            @Override
-            public void onResponse(int code) {
-//                if (Constants.REQUEST_SUCCESS == code) {
-//                }
-            }
-        });
+    @Override
+    protected void onBluetoothConnectionChanged(boolean connected) {
+        progressiveDialog.dismiss();
     }
 
     private List<Integer> tempList = new ArrayList<>();
@@ -229,7 +194,5 @@ public class InstrumentCalibrationActivity extends BaseActivity<ActInstrumentCal
     protected void onDestroy() {
         super.onDestroy();
         beepSoundVibrateUtils.clear();
-        BluetoothManager.unNotifyBluetoothDevice(spMac);
-        BluetoothManager.getClient().unregisterConnectStatusListener(spMac, null);
     }
 }

@@ -30,7 +30,12 @@ import com.example.gtj_f230_rebound_corrosion.base.utils.WifiUtils;
 import com.example.gtj_f230_rebound_corrosion.base.view.ProgressiveDialog;
 import com.example.gtj_f230_rebound_corrosion.base.view.TitleBar;
 import com.inuker.bluetooth.library.BluetoothManager;
+import com.inuker.bluetooth.library.Constants;
+import com.inuker.bluetooth.library.connect.listener.BleConnectStatusListener;
+import com.inuker.bluetooth.library.connect.response.BleNotifyResponse;
+import com.orhanobut.logger.Logger;
 
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -41,10 +46,20 @@ import io.reactivex.rxjava3.disposables.Disposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
 public abstract class BaseActivity<T extends ViewBinding> extends AppCompatActivity {
+    private static final int BLE_NOTIFY_RETRY_DELAY = 500;    //订阅失败后的重试延迟(ms)
+
     //电池电量Receiver
     private BroadcastReceiver mBatteryReceiver;
     //缝宽|回弹|锈蚀 连接状态
     private Disposable deviceStatusDisposable;
+
+    //蓝牙连接管理
+    private BleConnectStatusListener bleConnectStatusListener;
+    private String currentBleMac;
+    //当前设备对应的蓝牙特征值（锈蚀仪与回弹仪不同）
+    private UUID bleServiceUuid;
+    private UUID bleNotifyUuid;
+    private UUID bleWriteUuid;
 
     protected ProgressiveDialog progressiveDialog;
     protected ExecutorService executorService;
@@ -93,6 +108,107 @@ public abstract class BaseActivity<T extends ViewBinding> extends AppCompatActiv
         setHideKeyboard();
         initLabel();
         initView();
+        initBluetooth();
+    }
+
+    /**
+     * 蓝牙模板方法：返回当前页面需要订阅的设备MAC，返回空则不启用蓝牙连接管理
+     */
+    protected String getBluetoothMac() {
+        return null;
+    }
+
+    /**
+     * 蓝牙模板方法：当前页面设备是否为回弹仪（决定使用哪组蓝牙特征值）
+     */
+    protected boolean isReboundDevice() {
+        return false;
+    }
+
+    /**
+     * 蓝牙模板方法：收到设备通知数据（仅在页面可见时回调）
+     */
+    protected void onBluetoothDataReceived(byte[] data) {
+    }
+
+    /**
+     * 蓝牙模板方法：连接状态变化
+     */
+    protected void onBluetoothConnectionChanged(boolean connected) {
+    }
+
+    /**
+     * 向当前订阅设备写入蓝牙命令
+     */
+    protected void sendBluetoothCommand(byte[] data) {
+        if (!TextUtils.isEmpty(currentBleMac)) {
+            BluetoothManager.writeBluetooth(currentBleMac, bleServiceUuid, bleWriteUuid, data);
+        }
+    }
+
+    private void initBluetooth() {
+        currentBleMac = getBluetoothMac();
+        if (TextUtils.isEmpty(currentBleMac)) return;
+
+        resolveBleUuids();
+
+        bleConnectStatusListener = new BleConnectStatusListener() {
+            @Override
+            public void onConnectStatusChanged(String mac, int status) {
+                if (status == Constants.STATUS_CONNECTED) {
+                    onBluetoothConnectionChanged(true);
+                    startBleNotify();
+                } else if (status == Constants.STATUS_DISCONNECTED) {
+                    onBluetoothConnectionChanged(false);
+                    BluetoothManager.unNotifyBluetoothDevice(currentBleMac, bleServiceUuid, bleNotifyUuid);
+                }
+            }
+        };
+
+        BluetoothManager.registerConnectStatusListener(currentBleMac, bleConnectStatusListener);
+
+        if (BluetoothManager.getConnectStatus(currentBleMac)) {
+            startBleNotify();
+            onBluetoothConnectionChanged(true);
+        }
+    }
+
+    private void resolveBleUuids() {
+        if (isReboundDevice()) {
+            bleServiceUuid = StaticConstant.USR_SERVICE1_UUID;
+            bleNotifyUuid = StaticConstant.USR_CHARACTER_NOTIFY1_UUID;
+            bleWriteUuid = StaticConstant.USR_CHARACTER_WRITE1_UUID;
+        } else {
+            bleServiceUuid = StaticConstant.USR_SERVICE_UUID;
+            bleNotifyUuid = StaticConstant.USR_CHARACTER_NOTIFY_UUID;
+            bleWriteUuid = StaticConstant.USR_CHARACTER_WRITE_UUID;
+        }
+    }
+
+    private void startBleNotify() {
+        startBleNotify(true);
+    }
+
+    private void startBleNotify(boolean allowRetry) {
+        BluetoothManager.notifyBluetoothDevice(currentBleMac, bleServiceUuid, bleNotifyUuid, new BleNotifyResponse() {
+            @Override
+            public void onNotify(UUID service, UUID character, byte[] value) {
+                if (isShow) {
+                    onBluetoothDataReceived(value);
+                }
+            }
+
+            @Override
+            public void onResponse(int code) {
+                if (code != Constants.REQUEST_SUCCESS) {
+                    Logger.e("startBleNotify failed: code=" + code + ", mac=" + currentBleMac
+                            + ", service=" + bleServiceUuid + ", notify=" + bleNotifyUuid);
+                    if (allowRetry) {
+                        new Handler(Looper.getMainLooper()).postDelayed(() -> startBleNotify(false), BLE_NOTIFY_RETRY_DELAY);
+                    }
+                }
+            }
+        });
     }
 
     protected abstract T getBinding();
@@ -159,7 +275,7 @@ public abstract class BaseActivity<T extends ViewBinding> extends AppCompatActiv
                 String spMac_REBOUND = SPUtils.getInstance().getString(StaticConstant.SP_REBOUND_BLE_MAC);
                 if (!TextUtils.isEmpty(spMac_REBOUND)) {
                     boolean connectStatus = BluetoothManager.getConnectStatus(spMac_REBOUND);
-                    if (!connectStatus) {
+                    if (!connectStatus && !BluetoothManager.isScanning()) {
                         BluetoothManager.connectBluetoothDevice(spMac_REBOUND, null);
                     }
                     navigationBar.setIvReboundBluetooth(connectStatus);
@@ -170,7 +286,7 @@ public abstract class BaseActivity<T extends ViewBinding> extends AppCompatActiv
                 String spMac_CORROSION = SPUtils.getInstance().getString(StaticConstant.SP_CORROSION_BLE_MAC);
                 if (!TextUtils.isEmpty(spMac_CORROSION)) {
                     boolean connectStatus = BluetoothManager.getConnectStatus(spMac_CORROSION);
-                    if (!connectStatus) {
+                    if (!connectStatus && !BluetoothManager.isScanning()) {
                         BluetoothManager.connectBluetoothDevice(spMac_CORROSION, null);
                     }
                     navigationBar.setIvCorBluetooth(connectStatus);
@@ -210,12 +326,22 @@ public abstract class BaseActivity<T extends ViewBinding> extends AppCompatActiv
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (uiHandler != null) {
+            uiHandler.removeCallbacksAndMessages(null);
+        }
         if (mBatteryReceiver != null) {
             unregisterReceiver(mBatteryReceiver);
         }
         if (deviceStatusDisposable != null) {
             deviceStatusDisposable.dispose();
             deviceStatusDisposable = null;
+        }
+        //蓝牙清理
+        if (!TextUtils.isEmpty(currentBleMac)) {
+            BluetoothManager.unNotifyBluetoothDevice(currentBleMac, bleServiceUuid, bleNotifyUuid);
+            if (bleConnectStatusListener != null) {
+                BluetoothManager.unregisterConnectStatusListener(currentBleMac, bleConnectStatusListener);
+            }
         }
         if (!executorService.isShutdown()) {
             executorService.shutdownNow();

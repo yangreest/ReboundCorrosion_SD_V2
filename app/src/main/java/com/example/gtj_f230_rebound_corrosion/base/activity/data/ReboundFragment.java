@@ -4,6 +4,7 @@ import static android.app.Activity.RESULT_OK;
 import static android.view.View.GONE;
 import static android.view.View.VISIBLE;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
@@ -42,13 +43,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+@SuppressLint("SetTextI18n")
 public class ReboundFragment extends Fragment {
-
     private FragmentRebounderResultBinding binding;
     private RebounderZoneBean rebounderZoneBean;
     private List<RebounderBean> testingList = new ArrayList<>();
     private TestingListAdapter2 testingListAdapter2;
-    private boolean isRefresh;
     private int currentColor;
     private int selectedItem = 0;
     private RebounderConfigBean rebounderConfigBean;
@@ -99,10 +99,12 @@ public class ReboundFragment extends Fragment {
         setTextViewData();
     }
 
+    @SuppressLint("NotifyDataSetChanged")
     private void setRecyclerView() {
         binding.rvSerialNum.setLayoutManager(new LinearLayoutManager(getContext()));
         serialNumAdapter = new ReboundSerialNumAdapter(getContext());
         binding.rvSerialNum.setAdapter(serialNumAdapter);
+        serialNumAdapter.setEmptyView(getActivity());
         serialNumAdapter.setOnItemClickListener((adapter, view, position) -> {
             if (selectedItem == position) {
                 return;
@@ -117,6 +119,7 @@ public class ReboundFragment extends Fragment {
         binding.mRecyclerView.setLayoutManager(new GridLayoutManager(getContext(), 4));
         testingListAdapter2 = new TestingListAdapter2();
         binding.mRecyclerView.setAdapter(testingListAdapter2);
+        testingListAdapter2.setEmptyView(getActivity());
         testingListAdapter2.setOnItemLongClickListener((adapter, view, position) -> {
             Intent intent = new Intent(getContext(), ModifyTestDataActivity.class);
             intent.putExtra("index", selectedItem);
@@ -128,6 +131,9 @@ public class ReboundFragment extends Fragment {
 
     private void updateRvData() {
         binding.tvAreaNumber.setText("当前测区：" + (selectedItem + 1) + "/" + testingList.size());
+        if (testingList.isEmpty() || selectedItem >= testingList.size()) {
+            return;
+        }
         RebounderBean rebounderBean = testingList.get(selectedItem);
         binding.tvTitle1.setText("平均值: " + rebounderBean.average);
         binding.tvTitle2.setText("角度修正: " + rebounderBean.calAngle);
@@ -140,16 +146,16 @@ public class ReboundFragment extends Fragment {
     private void setTextViewData() {
         binding.tvCarbonization.setText(ViewUtils.setTextColor("碳  化  值：", rebounderZoneBean.detectionStandardCarbonization + "mm", currentColor));
         binding.tvCarbonization.setTag(rebounderZoneBean.detectionStandardCarbonization);
-        binding.tvSurface.setText(ViewUtils.setTextColor("检  测  面：", StaticConstant.detectionSurface.get(rebounderZoneBean.detectionSurface - 1), currentColor));
-        binding.tvAngle.setText(ViewUtils.setTextColor("角        度：", StaticConstant.getDetectionAngle(rebounderZoneBean.detectionStandard).get(rebounderZoneBean.detectionAngle - 1) + "°", currentColor));
+        binding.tvSurface.setText(ViewUtils.setTextColor("检  测  面：", getSurfaceText(), currentColor));
+        binding.tvAngle.setText(ViewUtils.setTextColor("角        度：", getAngleText(), currentColor));
         binding.tvIsPumping.setText(ViewUtils.setTextColor("是否泵送：", StaticConstant.detectionPumping.get(rebounderZoneBean.isPumping), currentColor));
-        binding.tvStandard.setText(ViewUtils.setTextColor("检测依据：", StaticConstant.detectionStandard.get(rebounderZoneBean.detectionStandard - 1), currentColor));
-        binding.tvTime.setText("检测时间：" + rebounderZoneBean.startTime);
+        binding.tvStandard.setText(ViewUtils.setTextColor("检测依据：", getStandardText(), currentColor));
+        binding.tvTime.setText("检测时间：" + getSafeStr(rebounderZoneBean.startTime));
         //
-        binding.tvMin.setText("强度最小值：" + rebounderZoneBean.strMin + "MPa");
-        binding.tvAverage.setText("强度平均值：" + rebounderZoneBean.strAverage + "MPa");
-        binding.tvStandardDeviation.setText("标    准    差：" + rebounderZoneBean.strStdDev + "MPa");
-        binding.tvEstimated.setText("强度推定值：" + rebounderZoneBean.strPresumption + "MPa");
+        binding.tvMin.setText("强度最小值：" + getSafeStr(rebounderZoneBean.strMin, "MPa"));
+        binding.tvAverage.setText("强度平均值：" + getSafeStr(rebounderZoneBean.strAverage, "MPa"));
+        binding.tvStandardDeviation.setText("标    准    差：" + getSafeStr(rebounderZoneBean.strStdDev, "MPa"));
+        binding.tvEstimated.setText("强度推定值：" + getSafeStr(rebounderZoneBean.strPresumption, "MPa"));
         //山东变异系数
         switch (rebounderZoneBean.detectionStandard) {
             case 7:  //山东曲线
@@ -223,20 +229,22 @@ public class ReboundFragment extends Fragment {
             RebounderUtils.calculate(testingList, rebounderZoneBean);
             setTextViewData();
         }
-        isRefresh = true;
         zoneBean.rebounderZoneBean = rebounderZoneBean;
         GreenDaoHelper.getDaoSession(getContext()).getZoneBeanDao().insertOrReplace(zoneBean);
     }
 
     public void onViewClicked(View view) {
-         if (view.getId() == R.id.tv_pouringSurface) {
-            OptionsPickerViewUtils.showSingleColumnPickerView(getContext(), "请选择", "",
-                    StaticConstant.pouringSurface, binding.tvPouringSurface.getText().toString(), position -> {
-                        binding.tvPouringSurface.setText(StaticConstant.pouringSurface.get(position));
-                        rebounderZoneBean.pouringSurface = position;
-                        setJJM();
-                        storageDatabase(true);
-                    });
+        if (rConfigBean == null) {
+            ToastUtils.showShort("无法选择");
+            return;
+        }
+        if (view.getId() == R.id.tv_pouringSurface) {
+            OptionsPickerViewUtils.showSingleColumnPickerView(getContext(), "请选择", "", StaticConstant.pouringSurface, binding.tvPouringSurface.getText().toString(), position -> {
+                binding.tvPouringSurface.setText(StaticConstant.pouringSurface.get(position));
+                rebounderZoneBean.pouringSurface = position;
+                setJJM();
+                storageDatabase(true);
+            });
         } else if (view.getId() == R.id.tv_surface) {
             if (!rConfigBean.isSurface) {
                 ToastUtils.showShort("无法选择");
@@ -246,12 +254,11 @@ public class ReboundFragment extends Fragment {
                 ToastUtils.showShort("无法选择");
                 return;
             }
-            OptionsPickerViewUtils.showSingleColumnPickerView(getContext(), "请选择", "",
-                    StaticConstant.detectionSurface, StaticConstant.detectionSurface.get(rebounderZoneBean.detectionSurface - 1), position -> {
-                        binding.tvSurface.setText(StaticConstant.detectionSurface.get(position));
-                        rebounderZoneBean.detectionSurface = position + 1;
-                        storageDatabase(true);
-                    });
+            OptionsPickerViewUtils.showSingleColumnPickerView(getContext(), "请选择", "", StaticConstant.detectionSurface, StaticConstant.detectionSurface.get(rebounderZoneBean.detectionSurface - 1), position -> {
+                binding.tvSurface.setText(StaticConstant.detectionSurface.get(position));
+                rebounderZoneBean.detectionSurface = position + 1;
+                storageDatabase(true);
+            });
         } else if (view.getId() == R.id.tv_angle) {
             if (!rConfigBean.isAngle) {
                 ToastUtils.showShort("无法选择");
@@ -261,46 +268,42 @@ public class ReboundFragment extends Fragment {
                 ToastUtils.showShort("无法选择");
                 return;
             }
-            OptionsPickerViewUtils.showSingleColumnPickerView(getContext(), "请选择", "°",
-                    StaticConstant.getDetectionAngle(rebounderZoneBean.detectionStandard), StaticConstant.getDetectionAngle(rebounderZoneBean.detectionStandard).get(rebounderZoneBean.detectionAngle - 1), position -> {
-                        binding.tvAngle.setText(StaticConstant.getDetectionAngle(rebounderZoneBean.detectionStandard).get(position) + "°");
-                        rebounderZoneBean.detectionAngle = position + 1;
-                        storageDatabase(true);
-                    });
+            OptionsPickerViewUtils.showSingleColumnPickerView(getContext(), "请选择", "°", StaticConstant.getDetectionAngle(rebounderZoneBean.detectionStandard), StaticConstant.getDetectionAngle(rebounderZoneBean.detectionStandard).get(rebounderZoneBean.detectionAngle - 1), position -> {
+                binding.tvAngle.setText(StaticConstant.getDetectionAngle(rebounderZoneBean.detectionStandard).get(position) + "°");
+                rebounderZoneBean.detectionAngle = position + 1;
+                storageDatabase(true);
+            });
         } else if (view.getId() == R.id.tv_isPumping) {
             if (!rebounderConfigBean.isPumping) {
                 ToastUtils.showShort("无法选择");
                 return;
             }
-            OptionsPickerViewUtils.showSingleColumnPickerView(getContext(), "请选择", "",
-                    StaticConstant.detectionPumping, StaticConstant.detectionPumping.get(rebounderZoneBean.isPumping), position -> {
-                        binding.tvIsPumping.setText(StaticConstant.detectionPumping.get(position));
-                        rConfigBean = rebounderConfigBean.rConfigBeanList.get(position);
-                        rebounderZoneBean.isPumping = rConfigBean.pumping;
-                        storageDatabase(true);
-                    });
+            OptionsPickerViewUtils.showSingleColumnPickerView(getContext(), "请选择", "", StaticConstant.detectionPumping, StaticConstant.detectionPumping.get(rebounderZoneBean.isPumping), position -> {
+                binding.tvIsPumping.setText(StaticConstant.detectionPumping.get(position));
+                rConfigBean = rebounderConfigBean.rConfigBeanList.get(position);
+                rebounderZoneBean.isPumping = rConfigBean.pumping;
+                storageDatabase(true);
+            });
         } else if (view.getId() == R.id.tv_standard) {
-            OptionsPickerViewUtils.showSingleColumnPickerView(getContext(), "请选择", "",
-                    StaticConstant.detectionStandard, StaticConstant.detectionStandard.get(rebounderZoneBean.detectionStandard - 1), position -> {
-                        binding.tvStandard.setText(StaticConstant.detectionStandard.get(position));
-                        rebounderZoneBean.detectionStandard = position + 1;
-                        setTestingConfig();
-                        setTestingConfig1();
-                        storageDatabase(true);
-                    });
+            OptionsPickerViewUtils.showSingleColumnPickerView(getContext(), "请选择", "", StaticConstant.detectionStandard, StaticConstant.detectionStandard.get(rebounderZoneBean.detectionStandard - 1), position -> {
+                binding.tvStandard.setText(StaticConstant.detectionStandard.get(position));
+                rebounderZoneBean.detectionStandard = position + 1;
+                setTestingConfig();
+                setTestingConfig1();
+                storageDatabase(true);
+            });
         } else if (view.getId() == R.id.tv_carbonization) {
             if (!rConfigBean.isCar) {
                 ToastUtils.showShort("无法选择");
                 return;
             }
             double carbonizationTag = (double) binding.tvCarbonization.getTag();
-            OptionsPickerViewUtils.showSingleColumnPickerView(getContext(), "请选择", "mm",
-                    StaticConstant.getDetectionStandardCarbonization(rebounderZoneBean.detectionStandard), carbonizationTag + "", position -> {
-                        binding.tvCarbonization.setText("碳  化  值：" + StaticConstant.getDetectionStandardCarbonization(rebounderZoneBean.detectionStandard).get(position) + "mm");
-                        binding.tvCarbonization.setTag(StaticConstant.getDetectionStandardCarbonization(rebounderZoneBean.detectionStandard).get(position));
-                        rebounderZoneBean.detectionStandardCarbonization = Double.parseDouble(StaticConstant.getDetectionStandardCarbonization(rebounderZoneBean.detectionStandard).get(position));
-                        storageDatabase(true);
-                    });
+            OptionsPickerViewUtils.showSingleColumnPickerView(getContext(), "请选择", "mm", StaticConstant.getDetectionStandardCarbonization(rebounderZoneBean.detectionStandard), carbonizationTag + "", position -> {
+                binding.tvCarbonization.setText("碳  化  值：" + StaticConstant.getDetectionStandardCarbonization(rebounderZoneBean.detectionStandard).get(position) + "mm");
+                binding.tvCarbonization.setTag(StaticConstant.getDetectionStandardCarbonization(rebounderZoneBean.detectionStandard).get(position));
+                rebounderZoneBean.detectionStandardCarbonization = Double.parseDouble(StaticConstant.getDetectionStandardCarbonization(rebounderZoneBean.detectionStandard).get(position));
+                storageDatabase(true);
+            });
         }
     }
 
@@ -324,8 +327,8 @@ public class ReboundFragment extends Fragment {
         rebounderZoneBean.detectionSurface = rConfigBean.surface;
         rebounderZoneBean.detectionAngle = rConfigBean.angle;
         binding.tvIsPumping.setText(ViewUtils.setTextColor("是否泵送：", StaticConstant.detectionPumping.get(rebounderZoneBean.isPumping), currentColor));
-        binding.tvSurface.setText(ViewUtils.setTextColor("检  测  面：", StaticConstant.detectionSurface.get(rebounderZoneBean.detectionSurface - 1), currentColor));
-        binding.tvAngle.setText(ViewUtils.setTextColor("角        度：", StaticConstant.getDetectionAngle(rebounderZoneBean.detectionStandard).get(rebounderZoneBean.detectionAngle - 1) + "°", currentColor));
+        binding.tvSurface.setText(ViewUtils.setTextColor("检  测  面：", getSurfaceText(), currentColor));
+        binding.tvAngle.setText(ViewUtils.setTextColor("角        度：", getAngleText(), currentColor));
         boolean isExist = false;
         for (int i = 0; i < StaticConstant.getDSCarbonization(rebounderZoneBean.detectionStandard).length; i++) {
             if (rebounderZoneBean.detectionStandardCarbonization == StaticConstant.getDSCarbonization(rebounderZoneBean.detectionStandard)[i]) {
@@ -336,6 +339,39 @@ public class ReboundFragment extends Fragment {
         if (!isExist || !rConfigBean.isCar) {
             rebounderZoneBean.detectionStandardCarbonization = StaticConstant.getDSCarbonization(rebounderZoneBean.detectionStandard)[0];
         }
+    }
+
+    private String getSurfaceText() {
+        int idx = rebounderZoneBean.detectionSurface - 1;
+        if (idx >= 0 && idx < StaticConstant.detectionSurface.size()) {
+            return StaticConstant.detectionSurface.get(idx);
+        }
+        return "--";
+    }
+
+    private String getAngleText() {
+        int idx = rebounderZoneBean.detectionAngle - 1;
+        List<String> angles = StaticConstant.getDetectionAngle(rebounderZoneBean.detectionStandard);
+        if (idx >= 0 && idx < angles.size()) {
+            return angles.get(idx) + "°";
+        }
+        return "--";
+    }
+
+    private String getStandardText() {
+        int idx = rebounderZoneBean.detectionStandard - 1;
+        if (idx >= 0 && idx < StaticConstant.detectionStandard.size()) {
+            return StaticConstant.detectionStandard.get(idx);
+        }
+        return "--";
+    }
+
+    private String getSafeStr(String value) {
+        return TextUtils.isEmpty(value) ? "--" : value;
+    }
+
+    private String getSafeStr(String value, String suffix) {
+        return TextUtils.isEmpty(value) ? "--" : value + suffix;
     }
 
     @Override
