@@ -1529,17 +1529,17 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
 
         //查找4个明显波峰和对应的3个波谷
         Map<String, List<Integer>> result = ValleyDetectionUtils.findPeaksAndValleys(data);
+        // 计算data最大值并显示
+        double maxValue = data[0];
+        for (int i = 1; i < data.length; i++) {
+            if (data[i] > maxValue) {
+                maxValue = data[i];
+            }
+        }
+        binding.tvResult.setText("最大值: " + maxValue);
         if (result.isEmpty()) {
             showCurveLine(data);
             ToastUtils.showLong("没有找到两个明显的波峰");
-            // 计算data最大值并显示
-            double maxValue = data[0];
-            for (int i = 1; i < data.length; i++) {
-                if (data[i] > maxValue) {
-                    maxValue = data[i];
-                }
-            }
-            binding.tvResult.setText("最大值: " + maxValue);
             return;
         }
         //波峰
@@ -1636,7 +1636,7 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
                 binding.etPrtceteLeft.setText(String.valueOf(steelCorrResult.getCoverThickness()));
             }
             refreshGrid();// 刷新钢筋列表
-            binding.tvResult.setText(sbd);
+            //binding.tvResult.setText(sbd);
             if (!StaticConstant.isRelease) {
                 //binding.tvResult.setText(corrosionBean.toString());
                 StyleAlertDialog2 styleAlertDialog = new StyleAlertDialog2(this);
