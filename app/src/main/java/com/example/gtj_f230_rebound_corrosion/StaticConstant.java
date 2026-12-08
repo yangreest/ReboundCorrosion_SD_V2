@@ -22,6 +22,10 @@ public class StaticConstant {
     public static String APP_TYPE_DEFAULT = APP_CORROSION;  //当前版本
 
     public static final String APP_LIERDA = "立尔达";
+
+    public static final String APP_LIERDA_PRODUCT = "立尔达产品";
+    public static final String APP_LIERDA_LAB = "立尔达实验室";
+    public static final String LIERDA_TYPE = APP_LIERDA_LAB;
     public static final String APP_DIANKEYUAN = "电科院";
     public static final String APP_MINGSHENGHENGZHUO = "明生恒卓";
     public static final String APP_GTJ = "高铁建";

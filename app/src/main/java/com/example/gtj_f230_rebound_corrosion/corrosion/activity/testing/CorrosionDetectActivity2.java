@@ -7,9 +7,13 @@ import android.media.MediaPlayer;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.text.style.ForegroundColorSpan;
 import android.view.View;
+import android.widget.Button;
 
 import androidx.core.content.ContextCompat;
 
@@ -94,6 +98,23 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
     //最近一次保存/加载的曲线数据文件名，供“保存结果”按钮写入txt
     private String lastCurveFileName = "";
 
+    //正向/反向各缓存3组V1-V7，供偏差计算使用
+    private static final int GROUP_CAPACITY = 3;
+    private static final String GROUP_FORWARD = "正向";
+    private static final String GROUP_REVERSE = "反向";
+    //V1、V4、V7在lastV1V7中的下标
+    private static final int V1_INDEX = 0;
+    private static final int V4_INDEX = 3;
+    private static final int V7_INDEX = 6;
+    //偏差阈值：超过5%显示红色，否则显示绿色
+    private static final double DEVIATION_LIMIT = 0.05;
+    private static final int COLOR_DEVIATION_OVER = Color.parseColor("#E60012");
+    private static final int COLOR_DEVIATION_OK = Color.parseColor("#00A650");
+    private final List<MeasureGroup> forwardGroups = new ArrayList<>();
+    private final List<MeasureGroup> reverseGroups = new ArrayList<>();
+    //本次计算结果是否已存入分组，避免同一组数据重复保存
+    private boolean groupSaved;
+
     //下发指令：校准 AA 55 00 00 EC 31
     private static final byte[] CMD_CALIBRATION = {(byte) 0xAA, (byte) 0x55, (byte) 0x00, (byte) 0x00, (byte) 0xEC, (byte) 0x31};
     //下发指令：开始 AA 55 06 00 4C 32
@@ -159,6 +180,25 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
         binding.btnDetect.setOnClickListener(this::onViewClicked);
         binding.btnDetect1.setOnClickListener(this::onViewClicked);
         binding.btnDetect2.setOnClickListener(this::onViewClicked);
+        binding.btnSaveForward.setOnClickListener(this::onViewClicked);
+        binding.btnSaveReverse.setOnClickListener(this::onViewClicked);
+        binding.btnCalcDeviation.setOnClickListener(this::onViewClicked);
+        binding.btnSaveGroups.setOnClickListener(this::onViewClicked);
+        //长按方向按钮清空该方向已存分组
+        binding.btnSaveForward.setOnLongClickListener(v -> {
+            forwardGroups.clear();
+            refreshGroupButton(binding.btnSaveForward, GROUP_FORWARD, 0);
+            ToastUtils.showShort(GROUP_FORWARD + "分组已清空");
+            return true;
+        });
+        binding.btnSaveReverse.setOnLongClickListener(v -> {
+            reverseGroups.clear();
+            refreshGroupButton(binding.btnSaveReverse, GROUP_REVERSE, 0);
+            ToastUtils.showShort(GROUP_REVERSE + "分组已清空");
+            return true;
+        });
+        refreshGroupButton(binding.btnSaveForward, GROUP_FORWARD, 0);
+        refreshGroupButton(binding.btnSaveReverse, GROUP_REVERSE, 0);
         binding.btnFinish.setOnClickListener(this::onViewClicked);
         binding.tvSteelDiameter.setOnClickListener(this::onViewClicked);
         binding.btnTempLading.setOnClickListener(this::onViewClicked);
@@ -171,6 +211,18 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
         bufferUtils = new DoubleRingBufferUtils(1024 * 8);
         displacementBufferUtils = new DoubleRingBufferUtils(1024 * 8);
         spMac = SPUtils.getInstance().getString(StaticConstant.SP_CORROSION_BLE_MAC);
+        switch (StaticConstant.LIERDA_TYPE) {
+            case StaticConstant.APP_LIERDA_PRODUCT:
+                binding.layoutBase1.setVisibility(View.GONE);
+                binding.layoutBase.setVisibility(View.VISIBLE);
+                binding.layoutButton.setVisibility(View.GONE);
+                break;
+            case StaticConstant.APP_LIERDA_LAB:
+                binding.layoutBase.setVisibility(View.GONE);
+                binding.layoutBase1.setVisibility(View.VISIBLE);
+                binding.layoutButton.setVisibility(View.VISIBLE);
+                break;
+        }
         //binding.layoutGridTop.tvGrid2.setVisibility(View.GONE);
         //binding.layoutGridTop.tvGrid3.setVisibility(View.GONE);
         initExecutor();// 创建线程池
@@ -1359,6 +1411,191 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
     }
 
     /**
+     * 将最近一次计算的V1-V7存入指定方向的分组，按钮文字实时显示已存组数。
+     *
+     * @param groups    目标方向的分组缓存
+     * @param direction 方向名称
+     * @param button    显示进度的按钮
+     */
+    private void saveGroup(List<MeasureGroup> groups, String direction, Button button) {
+        if (!hasResult || lastSteelCorrResult == null) {
+            ToastUtils.showShort("请先获取曲线并计算完成结果");
+            return;
+        }
+        if (groups.size() >= GROUP_CAPACITY) {
+            ToastUtils.showShort(direction + "已存满 " + GROUP_CAPACITY + " 组，长按按钮可清空");
+            return;
+        }
+        if (groupSaved) {
+            ToastUtils.showShort("本次结果已保存，请重新采集后再保存");
+            return;
+        }
+        //同时记录该组V1-V7对应的曲线数据文件名
+        groups.add(new MeasureGroup(Arrays.copyOf(lastV1V7, lastV1V7.length), lastCurveFileName));
+        groupSaved = true;
+        refreshGroupButton(button, direction, groups.size());
+        //清空采集缓存，准备下一次测量
+        bufferUtils.clear();
+        displacementBufferUtils.clear();
+        timerTimeVer = 0;
+        ToastUtils.showShort(direction + "已保存第 " + groups.size() + " 组");
+    }
+
+    /**
+     * 按方向分组计算V1、V7、V4的相对偏差并显示到tvResult，超过阈值的条目显示红色，其余显示绿色。
+     * 交叉组取正向第2、3组与反向第3组。
+     */
+    private void calculateDeviation() {
+        if (forwardGroups.size() < GROUP_CAPACITY || reverseGroups.size() < GROUP_CAPACITY) {
+            ToastUtils.showShort("请先保存" + GROUP_FORWARD + "和" + GROUP_REVERSE + "各 " + GROUP_CAPACITY + " 组数据");
+            return;
+        }
+        List<MeasureGroup> mixedGroups = new ArrayList<>();
+        mixedGroups.add(forwardGroups.get(1));
+        mixedGroups.add(forwardGroups.get(2));
+        mixedGroups.add(reverseGroups.get(2));
+        SpannableStringBuilder ssb = new SpannableStringBuilder();
+        appendDeviationLine(ssb, GROUP_FORWARD + " V1", deviationRatio(collectValues(forwardGroups, V1_INDEX)));
+        appendDeviationLine(ssb, GROUP_FORWARD + " V7", deviationRatio(collectValues(forwardGroups, V7_INDEX)));
+        appendDeviationLine(ssb, GROUP_FORWARD + " 熵值", deviationRatio(collectV4Ratios(forwardGroups)));
+        appendDeviationLine(ssb, GROUP_REVERSE + " V1", deviationRatio(collectValues(reverseGroups, V1_INDEX)));
+        appendDeviationLine(ssb, GROUP_REVERSE + " V7", deviationRatio(collectValues(reverseGroups, V7_INDEX)));
+        appendDeviationLine(ssb, GROUP_REVERSE + " 熵值", deviationRatio(collectV4Ratios(reverseGroups)));
+        appendDeviationLine(ssb, "交叉 V1", deviationRatio(collectValues(mixedGroups, V1_INDEX)));
+        appendDeviationLine(ssb, "交叉 V7", deviationRatio(collectValues(mixedGroups, V7_INDEX)));
+        appendDeviationLine(ssb, "交叉 熵值", deviationRatio(collectV4Ratios(mixedGroups)));
+        binding.tvResult.setText(ssb);
+    }
+
+    /**
+     * 取出各组中指定点的数值。
+     */
+    private double[] collectValues(List<MeasureGroup> groups, int pointIndex) {
+        double[] values = new double[groups.size()];
+        for (int i = 0; i < groups.size(); i++) {
+            values[i] = groups.get(i).points[pointIndex];
+        }
+        return values;
+    }
+
+    /**
+     * 计算每组V4与点1、点7均值的比值：V4 / ((V1+V7)/2)，V1+V7为0时该组记为NaN。
+     */
+    private double[] collectV4Ratios(List<MeasureGroup> groups) {
+        double[] ratios = new double[groups.size()];
+        for (int i = 0; i < groups.size(); i++) {
+            int[] points = groups.get(i).points;
+            double mean17 = (points[V1_INDEX] + points[V7_INDEX]) / 2.0;
+            ratios[i] = Math.abs(mean17) < 1e-9 ? Double.NaN : points[V4_INDEX] / mean17;
+        }
+        return ratios;
+    }
+
+    /**
+     * 计算一组数值的相对偏差：（最大值-最小值）/平均值，平均值为0时返回NaN。
+     */
+    private double deviationRatio(double[] values) {
+        double max = values[0];
+        double min = values[0];
+        double sum = 0;
+        for (double value : values) {
+            max = Math.max(max, value);
+            min = Math.min(min, value);
+            sum += value;
+        }
+        double avg = sum / values.length;
+        if (Math.abs(avg) < 1e-9) {
+            return Double.NaN;
+        }
+        return (max - min) / avg;
+    }
+
+    /**
+     * 追加一行偏差结果，整行按是否超过阈值着色。
+     */
+    private void appendDeviationLine(SpannableStringBuilder ssb, String label, double ratio) {
+        String value = Double.isNaN(ratio)
+                ? "无法计算"
+                : StringUtils.getRoundingString(ratio * 100, 2) + "%";
+        int start = ssb.length();
+        ssb.append(label).append(" 偏差：").append(value).append("\n");
+        int color = (Double.isNaN(ratio) || ratio > DEVIATION_LIMIT) ? COLOR_DEVIATION_OVER : COLOR_DEVIATION_OK;
+        ssb.setSpan(new ForegroundColorSpan(color), start, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
+
+    /**
+     * 更新方向按钮上的已存组数。
+     */
+    private void refreshGroupButton(Button button, String direction, int count) {
+        button.setText(direction + " " + count + "/" + GROUP_CAPACITY);
+    }
+
+    /**
+     * 将正向、反向共6组V1-V7追加保存到result.txt。
+     * 每行格式与“保存详细数据”一致：钢筋直径,腐蚀量,保护层厚度,保存曲线的文件名,V1~V7,腐蚀度计算值。
+     */
+    private void saveGroupsToTxt() {
+        if (forwardGroups.size() < GROUP_CAPACITY || reverseGroups.size() < GROUP_CAPACITY) {
+            ToastUtils.showShort("请先保存" + GROUP_FORWARD + "和" + GROUP_REVERSE + "各 " + GROUP_CAPACITY + " 组数据");
+            return;
+        }
+        if (!hasResult || lastSteelCorrResult == null) {
+            ToastUtils.showShort("请先获取曲线并计算完成结果");
+            return;
+        }
+        String strRebarDiameter = binding.etCorrosionDiameter.getText().toString().trim();  //钢筋直径
+        String strCorrLeft = binding.etCorrLeft.getText().toString().trim();  //腐蚀量
+        if (TextUtils.isEmpty(strRebarDiameter) || TextUtils.isEmpty(strCorrLeft)) {
+            ToastUtils.showShort("请填写钢筋直径和腐蚀量");
+            return;
+        }
+        //保护层厚：优先取输入框，未填写时取计算结果
+        String strCover = binding.etPrtceteLeft.getText().toString().trim();
+        if (TextUtils.isEmpty(strCover)) {
+            strCover = String.valueOf(lastSteelCorrResult.getCoverThickness());
+        }
+        //腐蚀度计算值取最近一次计算结果
+        String corrosionResult;
+        if (lastSteelCorrResult.isCorroded()) {
+            corrosionResult = StringUtils.getRoundingString(lastSteelCorrResult.getCorrosionRate() * 100, 3);
+        } else {
+            corrosionResult = "no corrosion";
+        }
+        List<MeasureGroup> allGroups = new ArrayList<>();
+        allGroups.addAll(forwardGroups);
+        allGroups.addAll(reverseGroups);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < allGroups.size(); i++) {
+            if (i > 0) {
+                sb.append("\n");
+            }
+            MeasureGroup group = allGroups.get(i);
+            sb.append(strRebarDiameter).append(",")
+                    .append(strCorrLeft).append(",")
+                    .append(strCover).append(",")
+                    .append(group.curveFileName);
+            for (int v : group.points) {
+                sb.append(",").append(v);
+            }
+            sb.append(",").append(corrosionResult);
+        }
+        appendResultLine(sb.toString());
+    }
+
+    /**
+     * 一次测量保存的分组数据：V1-V7点值及其对应的曲线数据文件名。
+     */
+    private static class MeasureGroup {
+        private final int[] points;
+        private final String curveFileName;
+
+        MeasureGroup(int[] points, String curveFileName) {
+            this.points = points;
+            this.curveFileName = curveFileName;
+        }
+    }
+
+    /**
      * 追加一行结果到GTJ目录下的result.txt，文件不存在时自动创建。
      */
     private void appendResultLine(String line) {
@@ -1428,9 +1665,13 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
 //            }
 //        }
         // 初始化数据显示曲线，自定义8000 的一个0的数据，用于初始化曲线显示
-        double[] data = readDataFromTxt(android.os.Environment.getExternalStorageDirectory() + "/GTJ", "Log_2026-08-12_15_35_18_signal.txt");
+        String tempFileName = "Log_2026-08-12_15_35_18_signal.txt";
+        double[] data = readDataFromTxt(android.os.Environment.getExternalStorageDirectory() + "/GTJ", tempFileName);
         if (data.length == 0) {
             data = new double[8000];
+        } else {
+            //记录曲线来源文件名，供分组保存写入txt
+            lastCurveFileName = tempFileName;
         }
         // 将data 赋值给 bufferUtils，无对应小车位置，清空位置缓存
         bufferUtils.addAll(data, 0, data.length);
@@ -1596,6 +1837,7 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
         lastV1V7[6] = (int)valley7;
         lastSteelCorrResult = steelCorrResult;
         hasResult = true;
+        groupSaved = false;
         if (TextUtils.isEmpty(binding.etCorrosionDiameter.getText().toString().trim())) {
             binding.etCorrosionDiameter.setText("9");
         }
@@ -1649,10 +1891,6 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
         OtherUtils.hideKeyboard(this);
         if (view.getId() == binding.btnDetect.getId())
         {
-            //将本次计算结果追加保存到txt
-            //saveResultToTxt();
-            //bufferUtils.clear();
-            //timerTimeVer = 0;
             checkInfo();
         }
         else if (view.getId() == binding.btnDetect1.getId())
@@ -1670,6 +1908,26 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
             bufferUtils.clear();
             displacementBufferUtils.clear();
             timerTimeVer = 0;
+        }
+        else if (view.getId() == binding.btnSaveForward.getId())
+        {
+            //保存一次正向测量的V1-V7
+            saveGroup(forwardGroups, GROUP_FORWARD, binding.btnSaveForward);
+        }
+        else if (view.getId() == binding.btnSaveReverse.getId())
+        {
+            //保存一次反向测量的V1-V7
+            saveGroup(reverseGroups, GROUP_REVERSE, binding.btnSaveReverse);
+        }
+        else if (view.getId() == binding.btnCalcDeviation.getId())
+        {
+            //计算各分组V1、V7、V4的相对偏差
+            calculateDeviation();
+        }
+        else if (view.getId() == binding.btnSaveGroups.getId())
+        {
+            //将正向、反向共6组临时数据追加保存到txt
+            saveGroupsToTxt();
         }
         else if(view.getId() == binding.btnTempLading.getId())
         {

@@ -40,6 +40,7 @@
                 android:id="@+id/layout_base"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:visibility="gone"
                 android:orientation="vertical">
 
                 <LinearLayout
@@ -303,12 +304,70 @@
                         android:textColor="@color/color000"
                         android:textSize="21dp" />
                 </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="13dp"
+                    android:orientation="horizontal"
+                    android:paddingLeft="13dp"
+                    android:paddingRight="13dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:focusable="true"
+                        android:focusableInTouchMode="true"
+                        android:gravity="center_vertical"
+                        android:text="距  离  根  部  ："
+                        android:textColor="@color/color000"
+                        android:textSize="21dp" />
+
+                    <EditText
+                        android:id="@+id/et_distance"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_edittext"
+                        android:cursorVisible="false"
+                        android:gravity="center_vertical"
+                        android:hint="请填写"
+                        android:inputType="numberDecimal"
+                        android:paddingLeft="13dp"
+                        android:paddingRight="13dp"
+                        android:singleLine="true"
+                        android:textColor="@color/color000"
+                        android:textCursorDrawable="@null"
+                        android:textSize="21dp" />
+
+                    <TextView
+                        android:layout_width="47dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="2dp"
+                        android:background="@drawable/bg_edittext_gray"
+                        android:gravity="center"
+                        android:text="m"
+                        android:textColor="@color/color000"
+                        android:textSize="21dp" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btn_detect"
+                    android:layout_width="158dp"
+                    android:layout_height="60dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_button_30"
+                    android:text="保存信息"
+                    android:textColor="@color/colorFFF"
+                    android:textSize="30dp"
+                    />
             </LinearLayout>
+
             <LinearLayout
                 android:id="@+id/layout_base1"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:visibility="gone"
                 android:orientation="vertical">
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -445,87 +504,97 @@
                         android:textColor="@color/color000"
                         android:textSize="21dp" />
                 </LinearLayout>
-                <Button
-                    android:id="@+id/btn_detect1"
-                    android:layout_width="158dp"
-                    android:layout_height="30dp"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_button_30"
-                    android:text="保存 结果"
-                    android:textColor="@color/colorFFF"
-                    android:visibility="gone"
-                    android:textSize="20dp"
-                    />
-                <Button
-                    android:id="@+id/btn_detect2"
-                    android:layout_width="158dp"
-                    android:layout_height="30dp"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_button_30"
-                    android:text="保存 结果"
-                    android:textColor="@color/colorFFF"
-                    android:textSize="20dp"
-                    />
+
+                <LinearLayout
+                    android:id="@+id/layout_button_group"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btn_detect1"
+                            android:layout_width="158dp"
+                            android:layout_height="40dp"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="10dp"
+                            android:layout_marginLeft="13dp"
+                            android:background="@drawable/bg_button_30"
+                            android:text="保存详细数据"
+                            android:textColor="@color/colorFFF"
+                            android:textSize="20dp"
+                            />
+                        <Button
+                            android:id="@+id/btn_detect2"
+                            android:layout_width="158dp"
+                            android:layout_height="30dp"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_button_30"
+                            android:text="保存简要数据"
+
+                            android:textColor="@color/colorFFF"
+                            android:textSize="20dp"
+                            />
+                    </LinearLayout>
+
+                    <!-- 正向/反向各保存3组V1-V7，第三个按钮计算偏差，第四个按钮保存6组临时数据 -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btn_save_forward"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_marginLeft="13dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_button_30"
+                            android:text="正向 0/3"
+                            android:textColor="@color/colorFFF"
+                            android:textSize="18dp" />
+
+                        <Button
+                            android:id="@+id/btn_save_reverse"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_marginLeft="13dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_button_30"
+                            android:text="反向 0/3"
+                            android:textColor="@color/colorFFF"
+                            android:textSize="18dp" />
+
+                        <Button
+                            android:id="@+id/btn_calc_deviation"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_marginLeft="13dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_button_30"
+                            android:text="计算偏差"
+                            android:textColor="@color/colorFFF"
+                            android:textSize="18dp" />
+
+                        <Button
+                            android:id="@+id/btn_save_groups"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_marginLeft="13dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_button_30"
+                            android:text="保存6组"
+                            android:textColor="@color/colorFFF"
+                            android:textSize="18dp" />
+                    </LinearLayout>
+                </LinearLayout>
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:layout_marginTop="13dp"
-                android:orientation="horizontal"
-                android:paddingLeft="13dp"
-                android:paddingRight="13dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
-                    android:focusable="true"
-                    android:focusableInTouchMode="true"
-                    android:gravity="center_vertical"
-                    android:text="距  离  根  部  ："
-                    android:textColor="@color/color000"
-                    android:textSize="21dp" />
-
-                <EditText
-                    android:id="@+id/et_distance"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_edittext"
-                    android:cursorVisible="false"
-                    android:gravity="center_vertical"
-                    android:hint="请填写"
-                    android:inputType="numberDecimal"
-                    android:paddingLeft="13dp"
-                    android:paddingRight="13dp"
-                    android:singleLine="true"
-                    android:textColor="@color/color000"
-                    android:textCursorDrawable="@null"
-                    android:textSize="21dp" />
-
-                <TextView
-                    android:layout_width="47dp"
-                    android:layout_height="match_parent"
-                    android:layout_marginStart="2dp"
-                    android:background="@drawable/bg_edittext_gray"
-                    android:gravity="center"
-                    android:text="m"
-                    android:textColor="@color/color000"
-                    android:textSize="21dp" />
-            </LinearLayout>
-
-            <Button
-                android:id="@+id/btn_detect"
-                android:layout_width="158dp"
-                android:layout_height="60dp"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_button_30"
-                android:text="保存信息"
-                android:textColor="@color/colorFFF"
-                android:textSize="30dp"
-                />
 
             <LinearLayout
                 android:id="@+id/layout_start"
@@ -772,12 +841,12 @@
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/layout_button"
         android:layout_width="match_parent"
         android:layout_height="49dp"
         android:layout_marginLeft="13dp"
         android:layout_marginTop="6dp"
         android:layout_marginRight="13dp"
-        android:visibility="gone"
         android:orientation="horizontal">
 
         <Button
