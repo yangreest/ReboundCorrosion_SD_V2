@@ -182,6 +182,7 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
         binding.btnDetect2.setOnClickListener(this::onViewClicked);
         binding.btnSaveForward.setOnClickListener(this::onViewClicked);
         binding.btnSaveReverse.setOnClickListener(this::onViewClicked);
+        binding.btnSaveReverse.setVisibility(View.GONE);
         binding.btnCalcDeviation.setOnClickListener(this::onViewClicked);
         binding.btnSaveGroups.setOnClickListener(this::onViewClicked);
         //长按方向按钮清空该方向已存分组
@@ -1126,6 +1127,8 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
                 binding.layoutGridContent.addView(gridContentBinding.getRoot());
             }
         }
+        //等子View完成测量布局后，再滚动到底部，保证最后一行始终可见
+        binding.scrollView.post(() -> binding.scrollView.fullScroll(View.FOCUS_DOWN));
     }
 
     /**
@@ -1446,24 +1449,27 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
      * 交叉组取正向第2、3组与反向第3组。
      */
     private void calculateDeviation() {
-        if (forwardGroups.size() < GROUP_CAPACITY || reverseGroups.size() < GROUP_CAPACITY) {
-            ToastUtils.showShort("请先保存" + GROUP_FORWARD + "和" + GROUP_REVERSE + "各 " + GROUP_CAPACITY + " 组数据");
+        if (forwardGroups.size() < GROUP_CAPACITY ) {
+            ToastUtils.showShort("请先保存" + GROUP_FORWARD + GROUP_CAPACITY + " 组数据");
             return;
         }
-        List<MeasureGroup> mixedGroups = new ArrayList<>();
-        mixedGroups.add(forwardGroups.get(1));
-        mixedGroups.add(forwardGroups.get(2));
-        mixedGroups.add(reverseGroups.get(2));
+//        List<MeasureGroup> mixedGroups = new ArrayList<>();
+//        mixedGroups.add(forwardGroups.get(1));
+//        mixedGroups.add(forwardGroups.get(2));
+//        mixedGroups.add(reverseGroups.get(2));
         SpannableStringBuilder ssb = new SpannableStringBuilder();
         appendDeviationLine(ssb, GROUP_FORWARD + " V1", deviationRatio(collectValues(forwardGroups, V1_INDEX)));
+        appendDeviationLine(ssb, GROUP_FORWARD + " V4", deviationRatio(collectValues(forwardGroups, V4_INDEX)));
         appendDeviationLine(ssb, GROUP_FORWARD + " V7", deviationRatio(collectValues(forwardGroups, V7_INDEX)));
         appendDeviationLine(ssb, GROUP_FORWARD + " 熵值", deviationRatio(collectV4Ratios(forwardGroups)));
-        appendDeviationLine(ssb, GROUP_REVERSE + " V1", deviationRatio(collectValues(reverseGroups, V1_INDEX)));
-        appendDeviationLine(ssb, GROUP_REVERSE + " V7", deviationRatio(collectValues(reverseGroups, V7_INDEX)));
-        appendDeviationLine(ssb, GROUP_REVERSE + " 熵值", deviationRatio(collectV4Ratios(reverseGroups)));
-        appendDeviationLine(ssb, "交叉 V1", deviationRatio(collectValues(mixedGroups, V1_INDEX)));
-        appendDeviationLine(ssb, "交叉 V7", deviationRatio(collectValues(mixedGroups, V7_INDEX)));
-        appendDeviationLine(ssb, "交叉 熵值", deviationRatio(collectV4Ratios(mixedGroups)));
+//        appendDeviationLine(ssb, GROUP_REVERSE + " V1", deviationRatio(collectValues(reverseGroups, V1_INDEX)));
+//        appendDeviationLine(ssb, GROUP_REVERSE + " V4", deviationRatio(collectValues(reverseGroups, V4_INDEX)));
+//        appendDeviationLine(ssb, GROUP_REVERSE + " V7", deviationRatio(collectValues(reverseGroups, V7_INDEX)));
+//        appendDeviationLine(ssb, GROUP_REVERSE + " 熵值", deviationRatio(collectV4Ratios(reverseGroups)));
+//        appendDeviationLine(ssb, "交叉 V1", deviationRatio(collectValues(mixedGroups, V1_INDEX)));
+//        appendDeviationLine(ssb, "交叉 V4", deviationRatio(collectValues(mixedGroups, V4_INDEX)));
+//        appendDeviationLine(ssb, "交叉 V7", deviationRatio(collectValues(mixedGroups, V7_INDEX)));
+//        appendDeviationLine(ssb, "交叉 熵值", deviationRatio(collectV4Ratios(mixedGroups)));
         binding.tvResult.setText(ssb);
     }
 
@@ -1535,8 +1541,8 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
      * 每行格式与“保存详细数据”一致：钢筋直径,腐蚀量,保护层厚度,保存曲线的文件名,V1~V7,腐蚀度计算值。
      */
     private void saveGroupsToTxt() {
-        if (forwardGroups.size() < GROUP_CAPACITY || reverseGroups.size() < GROUP_CAPACITY) {
-            ToastUtils.showShort("请先保存" + GROUP_FORWARD + "和" + GROUP_REVERSE + "各 " + GROUP_CAPACITY + " 组数据");
+        if (forwardGroups.size() < GROUP_CAPACITY ) {
+            ToastUtils.showShort("请先保存" + GROUP_FORWARD + GROUP_CAPACITY + " 组数据");
             return;
         }
         if (!hasResult || lastSteelCorrResult == null) {
@@ -1563,7 +1569,7 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
         }
         List<MeasureGroup> allGroups = new ArrayList<>();
         allGroups.addAll(forwardGroups);
-        allGroups.addAll(reverseGroups);
+        //allGroups.addAll(reverseGroups);
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < allGroups.size(); i++) {
             if (i > 0) {

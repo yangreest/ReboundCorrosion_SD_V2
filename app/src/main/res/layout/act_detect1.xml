@@ -589,7 +589,7 @@
                             android:layout_marginLeft="13dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_button_30"
-                            android:text="保存6组"
+                            android:text="保存3组"
                             android:textColor="@color/colorFFF"
                             android:textSize="18dp" />
                     </LinearLayout>
