@@ -1462,6 +1462,7 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
         appendDeviationLine(ssb, GROUP_FORWARD + " V4", deviationRatio(collectValues(forwardGroups, V4_INDEX)));
         appendDeviationLine(ssb, GROUP_FORWARD + " V7", deviationRatio(collectValues(forwardGroups, V7_INDEX)));
         appendDeviationLine(ssb, GROUP_FORWARD + " 熵值", deviationRatio(collectV4Ratios(forwardGroups)));
+        appendDeviationLine(ssb, GROUP_FORWARD + " V1+V7", deviationRatio(collectV1V7Values(forwardGroups)));
 //        appendDeviationLine(ssb, GROUP_REVERSE + " V1", deviationRatio(collectValues(reverseGroups, V1_INDEX)));
 //        appendDeviationLine(ssb, GROUP_REVERSE + " V4", deviationRatio(collectValues(reverseGroups, V4_INDEX)));
 //        appendDeviationLine(ssb, GROUP_REVERSE + " V7", deviationRatio(collectValues(reverseGroups, V7_INDEX)));
@@ -1480,6 +1481,19 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
         double[] values = new double[groups.size()];
         for (int i = 0; i < groups.size(); i++) {
             values[i] = groups.get(i).points[pointIndex];
+        }
+        return values;
+    }
+
+    /**
+     * 取出各组的V1与V7并合并成一个数组，3组即6个数，用于整体计算偏差。
+     */
+    private double[] collectV1V7Values(List<MeasureGroup> groups) {
+        double[] values = new double[groups.size() * 2];
+        for (int i = 0; i < groups.size(); i++) {
+            int[] points = groups.get(i).points;
+            values[i * 2] = points[V1_INDEX];
+            values[i * 2 + 1] = points[V7_INDEX];
         }
         return values;
     }

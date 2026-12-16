@@ -111,3 +111,5 @@ gradlew.bat
 *.dm
 .bpcheck/
 锈蚀版本迭代记录.xlsx
+app/release/baselineProfiles/0/app-release.dm
+app/release/baselineProfiles/1/app-release.dm
