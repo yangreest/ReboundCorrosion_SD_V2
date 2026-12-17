@@ -1829,14 +1829,11 @@ public class CorrosionDetectActivity2 extends BaseActivity<ActDetect1Binding> {
         sbd.append("点5").append(": 索引=").append(point5Index).append(", 值=").append(data[point5Index]).append("\n");
         sbd.append("点6").append(": 索引=").append(peaks.get(2)).append(", 值=").append(data[peaks.get(2)]).append("\n");
         sbd.append("点7").append(": 索引=").append(valleys.get(2)).append(", 值=").append(data[valleys.get(2)]).append("\n");
-       // sbd.append("点7").append(": 索引=").append(peaks.get(3)).append(", 值=").append(data[peaks.get(3)]).append("\n");
-
-//        //
-//        for (int i = 0; i < valleys.size(); i++) {
-//            int idx = valleys.get(i);
-//            sbd.append("波谷 ").append(i + 1).append(": 索引=").append(idx).append(", 值=").append(data[idx]).append("\n");
-//        }
-        // data 取 peaks.get(0)到 valleys.get(3)之间的数据
+        // sbd 显示1点和7点的差值
+        sbd.append("点1和点7的差值: ").append(data[peaks.get(0)] - data[valleys.get(2)]).append("\n");
+        // sbd 显示 商值 点1和点7的和的均值
+        sbd.append("商值: ").append((valleys.get(0) + valleys.get(2)) / 2).append("\n");
+        
         double[] data1 = Arrays.copyOfRange(data, peaks.get(0), peaks.get(3) + 1);
         showCurveLine(data);
         stringBuilder.append(sbd);
